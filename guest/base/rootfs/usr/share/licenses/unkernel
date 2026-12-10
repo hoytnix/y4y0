@@ -1,4 +1,4 @@
-unkernel (https://github.com/pithings/unkernel) adds these files to this
+unkernel (https://github.com/hoytnix/y4y0) adds these files to this
 system: the kw layer of its base initramfs (/usr/bin/kwbox,
 /usr/sbin/kw-overlay, /usr/lib/kw/, /usr/lib/kw-base,
 /etc/profile.d/kw-path.sh, kw-term.sh and kw-gl.sh, /etc/X11/xorg.conf.d/*-kw-*.conf,
@@ -16,7 +16,7 @@ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
 Public License for more details: https://www.gnu.org/licenses/gpl-2.0.html
 
 The source, including how the images are built, is at
-https://github.com/pithings/unkernel (guest/).
+https://github.com/hoytnix/y4y0 (guest/).
 
 /usr/lib/kw/wlandr (in the Debian image) is not unkernel's: it is the relay of wland
 (https://github.com/pithings/wland), a release binary, under the Mozilla

@@ -4,7 +4,7 @@ shortDescription: Linux on WebAssembly
 description: A real Linux kernel, compiled to WebAssembly. Boot Alpine, Debian or your own aarch64 Linux userland in Node or the browser.
 
 themeColor: purple
-github: pithings/unkernel
+github: hoytnix/y4y0
 
 # No landing page: `/` is the intro page (index.md).
 landing: false

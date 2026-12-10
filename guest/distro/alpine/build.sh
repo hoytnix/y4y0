@@ -122,7 +122,7 @@ fi
 if [ -x "$stage/usr/bin/doas" ] && [ -x "$stage/usr/bin/sudo" ]; then
 	install_user "$stage" /bin/sh wheel audio video input users
 	install_readme "$stage" alpine NAME="Alpine Linux" USERLAND="musl, busybox" PKG="apk add" \
-		MIRROR="Alpine's" AUTO=KW_AUTO_APK DISTRO=alpine REPO=https://github.com/pithings/unkernel
+		MIRROR="Alpine's" AUTO=KW_AUTO_APK DISTRO=alpine REPO=https://github.com/hoytnix/y4y0
 fi
 
 distro_images alpine "$stage" "$ALPINE_TARBALL" "alpine-$ALPINE_VERSION" "${user_owner[@]}"

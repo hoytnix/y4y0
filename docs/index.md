@@ -115,4 +115,4 @@ Thanks to:
 
 ## License
 
-See [LICENSE](https://github.com/pithings/unkernel/blob/main/LICENSE) and [LICENSE-MIT](https://github.com/pithings/unkernel/blob/main/LICENSE-MIT).
+See [LICENSE](https://github.com/hoytnix/y4y0/blob/main/LICENSE) and [LICENSE-MIT](https://github.com/hoytnix/y4y0/blob/main/LICENSE-MIT).

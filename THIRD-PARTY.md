@@ -9,7 +9,7 @@ are the npm package [`y4y0`](https://www.npmjs.com/package/y4y0),
 the GitHub release's assets and the page. y4y0's own code is
 GPL-2.0-or-later ([LICENSE](LICENSE)), its SDK and page MIT
 ([LICENSE-MIT](LICENSE-MIT)); the source of everything below, and how it is
-built, is at <https://github.com/pithings/unkernel>.
+built, is at <https://github.com/hoytnix/y4y0>.
 
 ## The kernel bundle (`unkernel.wasm`)
 
