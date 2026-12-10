@@ -1,0 +1,13 @@
+{
+	"rules": [
+		{
+			"allowed": {
+				"origins": ["https://y4y0.pages.dev", "http://localhost:3000"],
+				"methods": ["GET", "HEAD"],
+				"headers": ["Range"]
+			},
+			"expose": ["Content-Range", "Accept-Ranges", "Content-Length", "ETag", "Last-Modified"],
+			"maxAgeSeconds": 86400
+		}
+	]
+}

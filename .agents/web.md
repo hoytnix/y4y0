@@ -172,6 +172,16 @@ deploying the page needs no kernel toolchain.
   `/releases/latest` redirect). `KW_GITHUB_API` and `KW_GITHUB` replace
   `https://api.github.com` and `https://github.com`, for a stand-in
   server. The hashed assets and `/distros/` below are local builds' only.
+  The deployment on `y4y0.pages.dev` is built with `KW_MIRROR=<R2 public
+  URL>` instead, because the upstream mirror answers a preflight from that
+  origin with 403 and no Range-read image loads:
+  `web/scripts/mirror-r2.sh` mirrors a release into R2 bucket
+  `y4y0-mirror` at `<tag>/<file>` (public r2.dev URL; CORS
+  `web/scripts/r2-cors.json`: `https://y4y0.pages.dev` and
+  `http://localhost:3000`, GET and HEAD, the `Range` header, exposing
+  Content-Range, Accept-Ranges, Content-Length, ETag and Last-Modified),
+  then `KW_MIRROR=<r2 public URL> NITRO_PRESET=cloudflare-pages pnpm
+  build:web` and `wrangler pages deploy web/dist --project-name y4y0`.
 - The kernel must match the page: a local base bundle whose kwemu ABI is
   not `KW_ABI_VERSION` only gets a warning, a release is refused (above).
   The page's texts and apps (the Ubuntu app's arm64 tarball, the
