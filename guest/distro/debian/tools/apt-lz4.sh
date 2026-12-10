@@ -28,7 +28,8 @@ rm -rf "$dest"
 mkdir -p "$dest/src"
 tar -xzf "$vendor/downloads/lz4-$LZ4_VERSION.tar.gz" -C "$dest/src"
 l="$dest/src/lz4-$LZ4_VERSION/lib"
-"$zig" cc -target "$(uname -m)-linux-musl" -O2 -g0 -static -s -I"$l" -o "$dest/apt-lz4" \
+case "$(uname -m)" in arm64) arch=aarch64 ;; *) arch=$(uname -m) ;; esac # macOS says arm64
+"$zig" cc -target "$arch-linux-musl" -O2 -g0 -static -s -I"$l" -o "$dest/apt-lz4" \
 	"$c" "$l/lz4.c" "$l/lz4hc.c" "$l/lz4frame.c" "$l/xxhash.c"
 rm -rf "$dest/src"
 echo "$want" > "$dest/.stamp"

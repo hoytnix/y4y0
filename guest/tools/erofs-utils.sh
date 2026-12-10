@@ -92,7 +92,8 @@ cat > "$obj/config.h" <<EOF
 #define HAVE_UTIMENSAT 1
 EOF
 
-cc=("$zig" cc -target "$(uname -m)-linux-musl" -O2 -g0 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64)
+case "$(uname -m)" in arm64) arch=aarch64 ;; *) arch=$(uname -m) ;; esac # macOS says arm64
+cc=("$zig" cc -target "$arch-linux-musl" -O2 -g0 -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64)
 lib=(config io cache super inode xattr exclude namei data compress compressor zmap decompress
 	compress_hints hashmap sha256 blobchunk dir fragments dedupe uuid_unparse uuid tar block_list
 	rebuild diskbuf bitops dedupe_ext vmdk metabox global importer base64 kite_deflate
