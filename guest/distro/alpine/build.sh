@@ -36,10 +36,13 @@
 #
 #   /usr/lib/kw/cloud-firstlaunch  the first-login offer of y4y0-cloud
 #                             (etc/profile.d/kw-cloud.sh; the same files in
-#                             the Debian image): on yes it downloads the
-#                             latest release's .apk from GitHub and apk adds
-#                             it, and records the answer in /var/lib/kw so
-#                             it asks once
+#                             the Debian image): on yes it waits for the
+#                             network, downloads the latest release's .apk
+#                             from GitHub and apk adds it, then asks about
+#                             starting at every login and now (cloud-launch,
+#                             kw-cloud-autostart.sh), and records the
+#                             answers in /var/lib/kw so it asks each
+#                             question once
 #
 # OpenSSL's engines, legacy.so and *.dist stay (the image is not
 # RAM-resident), and the image stays what apk installed (`apk audit`

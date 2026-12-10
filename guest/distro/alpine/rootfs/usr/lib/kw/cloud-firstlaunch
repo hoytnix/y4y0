@@ -5,17 +5,25 @@
 # in each): at the first interactive login, offer to install y4y0-cloud,
 # the manual sync of this y4y0 snapshot (data disk and page settings) to
 # the y4y0 Cloud service, encrypted, 11 GB free per user. The hook is
-# /etc/profile.d/kw-cloud.sh. On yes it downloads the latest release
+# /etc/profile.d/kw-cloud.sh. On yes it first waits for the network (a
+# ping of google.com where there is one, a curl/wget fetch where there
+# is not, up to 3 tries 15 seconds apart, with one deciding fetch where
+# pinging fails: at the first login the guest's DHCP is done but the
+# way out may not be up yet), then downloads the latest release
 # package for this distro from github.com/hoytnix/y4y0-cloud (the /releases/
 # latest API, the .deb here and on Debian, the .apk on Alpine), installs it
 # with the distro's package manager (sudo apt-get / apk add, so its
-# dependencies resolve), and verifies it with `y4y0-cloud --version`. The
-# answer is recorded in /var/lib/kw/y4y0-cloud-firstlaunch.done, in the
-# root overlay's upper layer (on the data disk when the boot has one, in
-# memory only on a tmpfs upper, which asks again next boot), so it asks
-# once; if y4y0-cloud is already installed it records that and asks
-# nothing. It never fails the login: a download or install error prints
-# why and the manual command, records the attempt, and exits 0.
+# dependencies resolve), and verifies it with `y4y0-cloud --version`. It
+# then asks whether y4y0-cloud should start automatically at every login
+# (kw-cloud-autostart.sh, through /usr/lib/kw/cloud-launch) and whether to
+# start it now, and records each answer in /var/lib/kw (else the user's
+# ~/.local/state/kw/), in the root overlay's upper layer (on the data disk
+# when the boot has one, in memory only on a tmpfs upper, which asks again
+# next boot), so each question is asked once; if y4y0-cloud is already
+# installed it records that, asks no install question, and asks the
+# start-up questions where they are still open. It never fails the login:
+# a download or install error (no network included) prints why and the
+# manual command, records the attempt, and exits 0.
 # KW_CLOUD_DISTRO=debian|alpine overrides /usr/lib/kw-distro, and
 # KW_CLOUD_STATE_DIR the marker directory /var/lib/kw (both for tests).
 
@@ -23,6 +31,12 @@ state_dir=${KW_CLOUD_STATE_DIR:-/var/lib/kw}
 marker=$state_dir/y4y0-cloud-firstlaunch.done
 home_marker=
 [ -n "${HOME:-}" ] && home_marker=$HOME/.local/state/kw/y4y0-cloud-firstlaunch.done
+autostart_file=$state_dir/y4y0-cloud-autostart.done
+home_autostart=
+[ -n "${HOME:-}" ] && home_autostart=$HOME/.local/state/kw/y4y0-cloud-autostart.done
+startnow_file=$state_dir/y4y0-cloud-startnow.done
+home_startnow=
+[ -n "${HOME:-}" ] && home_startnow=$HOME/.local/state/kw/y4y0-cloud-startnow.done
 api=https://api.github.com/repos/hoytnix/y4y0-cloud/releases/latest
 page=https://github.com/hoytnix/y4y0-cloud/releases/latest
 state=declined
@@ -42,19 +56,78 @@ if [ "$(id -u)" != 0 ]; then
 	fi
 fi
 
-record() {
-	# record STATE: the marker, system-wide if root (or sudo) can write it,
-	# else this user's. Best effort: never fail the login over it.
+write_marker() {
+	# write_marker SYSTEM HOME VALUE: the file system-wide if root (or
+	# sudo) can write it, else this user's. Best effort: never fail the
+	# login over it.
 	if [ "$(id -u)" = 0 ]; then
-		mkdir -p "$state_dir" 2>/dev/null && printf '%s\n' "$1" > "$marker" 2>/dev/null && return 0
+		mkdir -p "${1%/*}" 2>/dev/null && printf '%s\n' "$3" > "$1" 2>/dev/null && return 0
 	elif [ -n "$sudo" ]; then
-		$sudo mkdir -p "$state_dir" 2>/dev/null &&
-			printf '%s\n' "$1" | $sudo tee "$marker" >/dev/null 2>&1 && return 0
+		$sudo mkdir -p "${1%/*}" 2>/dev/null &&
+			printf '%s\n' "$3" | $sudo tee "$1" >/dev/null 2>&1 && return 0
 	fi
-	if [ -n "$home_marker" ]; then
-		mkdir -p "${home_marker%/*}" 2>/dev/null && printf '%s\n' "$1" > "$home_marker" 2>/dev/null
+	if [ -n "$2" ]; then
+		mkdir -p "${2%/*}" 2>/dev/null && printf '%s\n' "$3" > "$2" 2>/dev/null
 	fi
 	return 0
+}
+
+record() { write_marker "$marker" "$home_marker" "$1"; }
+record_autostart() { write_marker "$autostart_file" "$home_autostart" "$1"; }
+record_startnow() { write_marker "$startnow_file" "$home_startnow" "$1"; }
+
+answered() {
+	# answered SYSTEM HOME: either file exists (the question was asked).
+	[ -e "$1" ] || { [ -n "$2" ] && [ -e "$2" ]; }
+}
+
+ask_yes() {
+	# ask_yes: read one line (the prompt is already printed); true on yes.
+	ans=
+	IFS= read -r ans || ans=
+	ans=$(printf '%s' "$ans" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+	case $ans in
+	y | Y | yes | Yes | YES) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
+launch_now() {
+	# Start y4y0-cloud now without blocking this shell (cloud-launch
+	# detaches it; its output goes to its log).
+	if [ -x /usr/lib/kw/cloud-launch ]; then
+		/usr/lib/kw/cloud-launch </dev/null >/dev/null 2>&1
+	elif command -v y4y0-cloud >/dev/null 2>&1; then
+		if command -v setsid >/dev/null 2>&1; then
+			setsid y4y0-cloud --sync </dev/null >/dev/null 2>&1 &
+		else
+			y4y0-cloud --sync </dev/null >/dev/null 2>&1 &
+		fi
+	fi
+	printf 'Starting y4y0-cloud now in the background.\n'
+}
+
+ask_prefs() {
+	# The start-up questions still open, in order; each answer is
+	# recorded as soon as it is given, so neither is asked again.
+	if ! answered "$autostart_file" "$home_autostart"; then
+		printf '\nDo you want y4y0-cloud to start automatically every time the OS starts? [y/N] '
+		if ask_yes; then
+			record_autostart yes
+			printf 'y4y0-cloud will start at every login.\n'
+		else
+			record_autostart no
+		fi
+	fi
+	if ! answered "$startnow_file" "$home_startnow"; then
+		printf 'Do you want to start y4y0-cloud now? [y/N] '
+		if ask_yes; then
+			record_startnow yes
+			launch_now
+		else
+			record_startnow no
+		fi
+	fi
 }
 
 hint() {
@@ -79,10 +152,27 @@ fail() {
 
 trap 'printf "\n"; record "$state"; exit 0' INT TERM
 
-[ -e "$marker" ] && exit 0
-[ -n "$home_marker" ] && [ -e "$home_marker" ] && exit 0
-if command -v y4y0-cloud >/dev/null 2>&1; then
+installed_now=0
+command -v y4y0-cloud >/dev/null 2>&1 && installed_now=1
+
+if [ -e "$marker" ] || { [ -n "$home_marker" ] && [ -e "$home_marker" ]; }; then
+	# The install question is decided. Only where y4y0-cloud is
+	# installed and a start-up question is still open does this login
+	# still ask anything (which then records the answers).
+	[ "$installed_now" = 1 ] || exit 0
+	answered "$autostart_file" "$home_autostart" && answered "$startnow_file" "$home_startnow" && exit 0
+	{ [ -t 0 ] && [ -t 1 ]; } || exit 0
+	state=installed
+	ask_prefs
+	exit 0
+fi
+
+if [ "$installed_now" = 1 ]; then
 	record installed
+	answered "$autostart_file" "$home_autostart" && answered "$startnow_file" "$home_startnow" && exit 0
+	{ [ -t 0 ] && [ -t 1 ]; } || exit 0
+	state=installed
+	ask_prefs
 	exit 0
 fi
 { [ -t 0 ] && [ -t 1 ]; } || exit 0
@@ -103,16 +193,12 @@ printf '\n'
 printf 'Optional: y4y0-cloud syncs this y4y0 snapshot (data disk and page\n'
 printf 'settings) to the y4y0 Cloud service, encrypted, 11 GB free per user.\n'
 printf 'Install y4y0-cloud now? [y/N] '
-IFS= read -r ans || ans=
-ans=$(printf '%s' "$ans" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
-case $ans in
-y | Y | yes | Yes | YES) ;;
-*)
+if ! ask_yes; then
 	printf 'Not installed.\n'
 	hint
 	record declined
-	exit 0 ;;
-esac
+	exit 0
+fi
 state=failed
 
 # download URL FILE, and api_json: curl where there is one (the Alpine
@@ -135,6 +221,59 @@ api_json() {
 		return 1
 	fi
 }
+
+# ping_ok: one ping of google.com, bounded by timeout where there is
+# one. fetch_ok: one fetch of google.com with curl (the Alpine image's
+# curl shim takes -m), else wget.
+ping_ok() {
+	if command -v timeout >/dev/null 2>&1; then
+		timeout 5 ping -c 1 google.com >/dev/null 2>&1
+	else
+		ping -c 1 -w 5 google.com >/dev/null 2>&1
+	fi
+}
+
+fetch_ok() {
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsSL -m 10 -o /dev/null https://google.com >/dev/null 2>&1
+	elif command -v wget >/dev/null 2>&1; then
+		if command -v timeout >/dev/null 2>&1; then
+			timeout 10 wget -qO /dev/null https://google.com >/dev/null 2>&1
+		else
+			wget -qO /dev/null https://google.com >/dev/null 2>&1
+		fi
+	else
+		return 1
+	fi
+}
+
+# wait_for_network: up to 3 connectivity checks, 15 seconds between
+# them: at the first login DHCP is done but the way out (proxy, DNS)
+# may come up a moment later, which the download must not race. The
+# check is a ping where ping is available, else a fetch. Where the
+# three pings fail, one fetch decides before giving up: the page/CLI
+# network stack refuses ICMP echo to the internet while TCP works, and
+# a working network must not be mistaken for none.
+wait_for_network() {
+	try=1
+	while [ $try -le 3 ]; do
+		if command -v ping >/dev/null 2>&1; then
+			ping_ok && return 0
+		else
+			fetch_ok && return 0
+		fi
+		[ $try -lt 3 ] || break
+		printf 'y4y0-cloud: waiting for a network connection (try %s of 3)...\n' $((try + 1)) >&2
+		sleep 15
+		try=$((try + 1))
+	done
+	if command -v ping >/dev/null 2>&1 && fetch_ok; then
+		return 0
+	fi
+	return 1
+}
+
+wait_for_network || fail "no internet connection (google.com did not answer after 3 tries)"
 
 json=$(api_json) || fail "could not reach $api (no network?)"
 case $distro in
@@ -174,4 +313,5 @@ if command -v y4y0-cloud >/dev/null 2>&1; then
 else
 	fail "the package installed but y4y0-cloud is not on PATH"
 fi
+ask_prefs
 exit 0

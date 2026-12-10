@@ -49,10 +49,13 @@
 #                             starts for the first X client
 #   /usr/lib/kw/cloud-firstlaunch  the first-login offer of y4y0-cloud
 #                             (etc/profile.d/kw-cloud.sh; the same files in
-#                             the Alpine image): on yes it downloads the
-#                             latest release's .deb from GitHub and apt-get
-#                             installs it, and records the answer in
-#                             /var/lib/kw so it asks once
+#                             the Alpine image): on yes it waits for the
+#                             network, downloads the latest release's .deb
+#                             from GitHub and apt-get installs it, then
+#                             asks about starting at every login and now
+#                             (cloud-launch, kw-cloud-autostart.sh), and
+#                             records the answers in /var/lib/kw so it
+#                             asks each question once
 #   user                      the default user of the console and kwtty
 #                             sessions (uid 1000, bash, /home/user with
 #                             /etc/skel's files and the README), in sudo,

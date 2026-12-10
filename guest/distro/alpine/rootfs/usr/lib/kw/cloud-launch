@@ -1,0 +1,67 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# /usr/lib/kw/cloud-launch (the Debian and Alpine images, the same file in
+# each): start y4y0-cloud in the background, detached from this shell, so
+# the login shell is never blocked and never fails over it. The app's
+# tray mode needs a desktop tray host, which the guest has not (the page
+# shows the tray), so there it only prints its usage and exits; the way
+# that actually runs in the guest is its CLI sync, `y4y0-cloud --sync`,
+# which uses the stored session and the Y4Y0_CLOUD_* environment where
+# they are set and otherwise fails at once without a terminal to ask on
+# (its output lands in the log). With --boot it starts at most once per
+# boot (the boot id it records), which is what kw-cloud-autostart.sh
+# calls at every login when auto-start was chosen; without, it starts
+# unless one is already running. Its log and pid file are in
+# /var/lib/kw, else in ~/.local/state/kw. It always exits 0.
+
+state_dir=${KW_CLOUD_STATE_DIR:-/var/lib/kw}
+dir=$state_dir
+mkdir -p "$dir" 2>/dev/null
+if [ ! -d "$dir" ] || [ ! -w "$dir" ]; then
+	dir=
+	[ -n "${HOME:-}" ] && dir=$HOME/.local/state/kw
+fi
+[ -n "$dir" ] && mkdir -p "$dir" 2>/dev/null
+pidfile= bootfile= logfile=/dev/null
+[ -n "$dir" ] && pidfile=$dir/y4y0-cloud.pid
+[ -n "$dir" ] && bootfile=$dir/y4y0-cloud.boot
+[ -n "$dir" ] && [ -w "$dir" ] && logfile=$dir/y4y0-cloud.log
+
+command -v y4y0-cloud >/dev/null 2>&1 || exit 0
+
+if [ "${1:-}" = --boot ] && [ -n "$bootfile" ]; then
+	bootid=
+	[ -r /proc/sys/kernel/random/boot_id ] && IFS= read -r bootid < /proc/sys/kernel/random/boot_id
+	if [ -n "$bootid" ]; then
+		prev=
+		[ -r "$bootfile" ] && IFS= read -r prev < "$bootfile"
+		[ "$prev" = "$bootid" ] && exit 0
+		printf '%s\n' "$bootid" > "$bootfile" 2>/dev/null
+	fi
+fi
+
+running() {
+	if [ -n "$pidfile" ] && [ -r "$pidfile" ]; then
+		_cl_pid=
+		IFS= read -r _cl_pid < "$pidfile"
+		if [ -n "$_cl_pid" ] && kill -0 "$_cl_pid" 2>/dev/null; then
+			if [ -r "/proc/$_cl_pid/cmdline" ]; then
+				grep -q y4y0-cloud "/proc/$_cl_pid/cmdline" 2>/dev/null && return 0
+			else
+				return 0
+			fi
+		fi
+	fi
+	command -v pgrep >/dev/null 2>&1 && pgrep -x y4y0-cloud >/dev/null 2>&1
+}
+running && exit 0
+
+printf '%s: starting y4y0-cloud --sync\n' "$(date '+%Y-%m-%d %H:%M:%S')" >> "$logfile" 2>/dev/null
+if command -v setsid >/dev/null 2>&1; then
+	setsid y4y0-cloud --sync </dev/null >> "$logfile" 2>&1 &
+else
+	y4y0-cloud --sync </dev/null >> "$logfile" 2>&1 &
+fi
+[ -n "$pidfile" ] && printf '%s\n' "$!" > "$pidfile" 2>/dev/null
+exit 0
