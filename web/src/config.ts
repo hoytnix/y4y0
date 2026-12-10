@@ -252,9 +252,11 @@ export const DEFAULT_DISTRO = DISTROS_OFFERED.find((d) => d.name === "debian")?.
  * ?routes=0 turns them off.
  */
 export const DEFAULT_ROUTES: Readonly<Record<string, string>> = Object.freeze({
-	// deb.debian.org and apt.ladybird.org are absent on purpose: the upstream
-	// mirror's /deb and /ladybird returned 503 on InRelease and 403 on some
-	// .deb files, so apt goes direct over Wisp instead.
+	// deb.debian.org is absent on purpose: the upstream mirror's /deb returned
+	// 503 on InRelease and 403 on some .deb files, and direct over Wisp works.
+	// apt.ladybird.org is behind Cloudflare, which the Wisp Worker cannot
+	// connect to, and the upstream mirror answers 403 for it, so its repo is
+	// mirrored into the release bucket instead (scripts/mirror-ladybird.sh).
 	// The mirror's other paths, under its own name: /github/OWNER/REPO/releases/download/TAG/ASSET
 	// (llama.cpp's and Ollama's) and /ollama/v2/library/NAME/{manifests/TAG,blobs/sha256:HEX}
 	// (Ollama's registry), which the llama.cpp and Ollama apps' scripts ask first (apps/agents), and
@@ -263,6 +265,7 @@ export const DEFAULT_ROUTES: Readonly<Record<string, string>> = Object.freeze({
 	// And /ppa/OWNER/PPA/ubuntu and /ports/ubuntu-ports (Launchpad's and ports.ubuntu.com's dists
 	// and pool, arm64 and all), which VLC's script asks first likewise (apps/media/vlc.ts).
 	"mirror.unkernel.dev": "https://mirror.unkernel.dev",
+	"apt.ladybird.org": "https://pub-2e3c567ca2404ba3a7bfbca895ad1b7d.r2.dev/ladybird",
 });
 
 /** The project's source, linked from About and the boot notes. */
