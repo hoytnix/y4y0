@@ -91,7 +91,7 @@ their top):
   their shared parts; `Network.tsx`; `Ports.tsx`; `Display.tsx` and `Gpu.tsx`, its GPU
   renderers' sections; `Media.tsx` (sound, microphone, camera); `Bluetooth.tsx`,
   `Serial.tsx`, `Usb.tsx` and `Devices.tsx`, their shared parts;
-  `Transfers.tsx`),
+  `Transfers.tsx`, `Cloud.tsx` (y4y0-cloud)),
   `TailscalePanel.tsx` (Tailscale's part of the Network applet),
   `Glance.tsx` (resource helpers the Overview, the widget and the
   applets share), `Charts.tsx`, `Launcher.tsx`, `Installer.tsx`,

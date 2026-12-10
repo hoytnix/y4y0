@@ -4,7 +4,7 @@
 // items (components/applets/, the top bar's) as tray icons, 22 px, left to
 // right: Errors with their count (#tb-errors, only while there are any),
 // the transfers (while one runs), CPU and Memory with their meters, the
-// network, sound and media, then the expander arrow (#kde-tray-expander)
+// network, sound and media, the cloud, then the expander arrow (#kde-tray-expander)
 // whose popup ("Status and Notifications") has the other items with their
 // names (the data disk, the listening servers, the display, Bluetooth, the
 // serial ports, USB: those that show something), then the Control Center
@@ -17,6 +17,7 @@
 import type { ComponentType } from "react";
 import type { AppletItemProps } from "../../components/applets/Applet.tsx";
 import { BluetoothItem, BluetoothPanel } from "../../components/applets/Bluetooth.tsx";
+import { CloudItem, CloudPanel } from "../../components/applets/Cloud.tsx";
 import { CpuItem, CpuPanel } from "../../components/applets/Cpu.tsx";
 import { DiskItem, DiskPanel } from "../../components/applets/Disk.tsx";
 import { DisplayItem, DisplayPanel } from "../../components/applets/Display.tsx";
@@ -43,6 +44,7 @@ const SHOWN: Applet[] = [
 	{ id: "mem", name: "Memory", Item: MemoryItem, Panel: MemoryPanel },
 	{ id: "net", name: "Network", Item: NetworkItem, Panel: NetworkPanel },
 	{ id: "media", name: "Audio", Item: MediaItem, Panel: MediaPanel },
+	{ id: "cloud", name: "y4y0 Cloud", Item: CloudItem, Panel: CloudPanel },
 ];
 /** In the expander's popup. */
 const HIDDEN: Applet[] = [

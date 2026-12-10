@@ -5,7 +5,7 @@
 // there) as tray icons, left to right: the boot indicator until the boot is
 // over (BootIndicator.tsx: its ring and step), Errors with their count (#tb-errors,
 // only while there are any), the transfers, CPU and Memory with their
-// meters, the data disk, the network, the listening servers, the display,
+// meters, the data disk, the cloud, the network, the listening servers, the display,
 // sound and media, Bluetooth, the serial ports, USB (each only while it has
 // something to show), then the machine (#tb-status: a computer whose screen
 // light has the machine's state; the Control Center: the state, Settings,
@@ -18,6 +18,7 @@ import { useEffect, useState, type ComponentType } from "react";
 import type { AppletItemProps } from "../../components/applets/Applet.tsx";
 import { BootSlot } from "../../components/BootIndicator.tsx";
 import { BluetoothItem, BluetoothPanel } from "../../components/applets/Bluetooth.tsx";
+import { CloudItem, CloudPanel } from "../../components/applets/Cloud.tsx";
 import { CpuItem, CpuPanel } from "../../components/applets/Cpu.tsx";
 import { DiskItem, DiskPanel } from "../../components/applets/Disk.tsx";
 import { DisplayItem, DisplayPanel } from "../../components/applets/Display.tsx";
@@ -41,6 +42,7 @@ const APPLETS: Applet[] = [
 	{ id: "cpu", Item: CpuItem, Panel: CpuPanel },
 	{ id: "mem", Item: MemoryItem, Panel: MemoryPanel },
 	{ id: "disk", Item: DiskItem, Panel: DiskPanel },
+	{ id: "cloud", Item: CloudItem, Panel: CloudPanel },
 	{ id: "net", Item: NetworkItem, Panel: NetworkPanel },
 	{ id: "ports", Item: PortsItem, Panel: PortsPanel },
 	{ id: "display", Item: DisplayItem, Panel: DisplayPanel },
