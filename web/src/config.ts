@@ -13,7 +13,7 @@
 // and ?routes are read from the URL only.
 //
 //   ?mem=MiB                           kernel memory (default: auto, from the SDK's autoMemoryMiB():
-//                                      512 on phones, 2048 otherwise, less on low-memory devices)
+//                                      512 on phones, 1024 otherwise, less on low-memory devices)
 //   ?swap=zram|zswap|0                 swap, so the guest fits more than its memory, slower for
 //                                      what is swapped out (the base's /init sets it up; lz4).
 //                                      zram: a compressed RAM disk of half the memory

@@ -367,7 +367,7 @@ deploying the page needs no kernel toolchain.
   the boot chunk only after `checkSupport()` passed. A missing feature, a
   module that fails to load, a 404, a failed allocation, a panic or a trap
   all end there.
-- Memory: the default is the SDK's `autoMemoryMiB()` (2 GiB on desktops,
+- Memory: the default is the SDK's `autoMemoryMiB()` (1024 MiB on desktops,
   512 MiB on phones, less with a low `navigator.deviceMemory`); if the browser
   refuses the allocation the runtime retries with
   `DEFAULT_MEMORY_FALLBACK_MIB` (1024 down to 64, `js/web/memory.ts`).

@@ -18,14 +18,14 @@ export function isMobile(): boolean {
 
 /**
  * A memory size for this device: from navigator.deviceMemory (secure
- * contexts only) when known, else 512 MiB on phones and 2 GiB otherwise
+ * contexts only) when known, else 512 MiB on phones and 1024 MiB otherwise
  * (at most 512 MiB on a phone whatever it reports). Memory the guest never
  * touches costs the host nothing.
  */
 export function autoMemoryMiB(opts: { mobile?: boolean } = {}): { mib: number; why: string } {
 	const devMem = (globalThis.navigator as (Navigator & { deviceMemory?: number }) | undefined)?.deviceMemory;
 	const mobile = opts.mobile ?? isMobile();
-	if (devMem) return { mib: devMem <= 1 ? 96 : devMem <= 2 ? 256 : devMem <= 4 || mobile ? 512 : 2048, why: `auto: device reports ${devMem} GB` };
+	if (devMem) return { mib: devMem <= 1 ? 96 : devMem <= 2 ? 256 : devMem <= 4 || mobile ? 512 : 1024, why: `auto: device reports ${devMem} GB` };
 	if (mobile) return { mib: 512, why: "auto: mobile device" };
-	return { mib: 2048, why: "auto" };
+	return { mib: 1024, why: "auto" };
 }

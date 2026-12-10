@@ -45,7 +45,7 @@
   NF_CONNTRACK_HASHSIZE=1024 (a patch of ours; 0 sizes from RAM) fixes
   the conntrack and NAT hash tables, which built-in conntrack allocates
   at boot also without rules, at 8 KiB each instead of 1/16384 of RAM
-  (512 KiB each above 1 GiB, as on the page's 2 GiB default);
+  (512 KiB each above 1 GiB);
   nf_conntrack_max is 8192. Together they add 472,284 bytes to
   `vmlinux32.wasm` (164,524 bytes with `gzip -n -9`), no imports, one
   Wasm page to the minimum of `env.memory` (170 to 171), and 120-180 KiB
