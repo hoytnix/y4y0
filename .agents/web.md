@@ -638,7 +638,17 @@ deploying the page needs no kernel toolchain.
   which `net.ts` makes `DEFAULT_WISP_SERVERS`; a relative URL such as
   `/wisp/` is on the page's own origin, `ws:` or `wss:` as the page is
   `http:` or `https:`), or loaded with `?wisp=`, which overrides it.
-  Without `KW_WISP` the default is the project's server. Debian's route
+  Without `KW_WISP` the default is the project's server. The deployment
+  on `y4y0.pages.dev` is built with
+  `KW_WISP=wss://y4y0-wisp.michael-hoyt.workers.dev/` (and `KW_MIRROR` on
+  R2, above): the Worker in `wisp/` (a Wisp v1 server on
+  `cloudflare:sockets`, adapted from meta-unkernel's `wisp-worker.js`),
+  whose `ORIGINS` variable allows only `https://y4y0.pages.dev` and
+  `http://localhost:3000`. Deploy it with `npx wrangler deploy --config
+  wisp/wrangler.toml`. Workers cannot connect to Cloudflare-hosted sites
+  or use port 25, and have no UDP: the guest's UDP flows close at once,
+  and DNS still rides the fake addresses (`js/core/net-wisp.ts`).
+  Debian's route
   (mirror.unkernel.dev/deb) answered another origin with
   `Access-Control-Allow-Origin: *` (2026-11-28), so apt needs no build
   setting of its own. A `ws://`
