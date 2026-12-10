@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
-# Set up unkernel from a fresh clone: check prerequisites, then build
+# Set up y4y0 from a fresh clone: check prerequisites, then build
 # everything (kwemu, patched wasm-ld, the UP and SMP kernels + their
 # 32-bit-memory variants, the data disk template, the base initramfs and
 # the bundle unkernel.wasm with the patch to the SMP kernel, the Alpine

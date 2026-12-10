@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
-// unkernel CLI: boot the kernel under Node with the console on stdio.
-// Usage below (`unkernel --help`); exit codes: 0 power off, 1 halt (or boot
+// y4y0 CLI: boot the kernel under Node with the console on stdio.
+// Usage below (`y4y0 --help`); exit codes: 0 power off, 1 halt (or boot
 // failure), 2 restart, 124 --timeout, 253 panic, 254 wasm trap, 255 fatal.
 
 import { chmodSync, existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -44,7 +44,7 @@ const {
 const bundledKernelUrl = new URL("./unkernel.wasm", import.meta.url);
 const fetchDistro = distroFetcher(new URL("..", String(import.meta.url)));
 
-const USAGE = `Usage: unkernel [kernel.wasm | --kernel kernel.wasm] [--distro alpine|debian|none|FILE|URL]
+const USAGE = `Usage: y4y0 [kernel.wasm | --kernel kernel.wasm] [--distro alpine|debian|none|FILE|URL]
        [--initrd none|NAME|file.cpio[.gz]] [--append "cmdline"] [--user NAME] [--aslr]
        [--mem MiB] [--zram[=MiB] | --zswap[=MiB]] [--timeout seconds] [--input "text"] [--input-delay seconds]
        [--size COLSxROWS] [--stats] [--profile FILE [--profile-hz N] [--profile-insns N] [--profile-root DIR]]

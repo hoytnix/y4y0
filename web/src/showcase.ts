@@ -319,7 +319,7 @@ const STEPS: Step[] = [
 	{
 		id: "intro", run: async () => {
 			if (warmOnly) return;
-			await caption("unkernel", "Linux in a browser tab.<br>Here's what it can run.", { card: true, logo: true });
+			await caption("y4y0", "Linux in a browser tab.<br>Here's what it can run.", { card: true, logo: true });
 			await wait(3000);
 		},
 	},
@@ -371,7 +371,7 @@ const STEPS: Step[] = [
 	{
 		id: "outro", run: async () => {
 			if (warmOnly) return;
-			await caption("unkernel", `Try every demo yourself.<br>${esc(REPO.replace(/^https:\/\//, ""))}`, { card: true, logo: true });
+			await caption("y4y0", `Try every demo yourself.<br>${esc(REPO.replace(/^https:\/\//, ""))}`, { card: true, logo: true });
 			// stays up: the end of the video
 		},
 	},

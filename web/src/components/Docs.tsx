@@ -61,7 +61,7 @@ export function Docs({ id }: { id: string }) {
 	useEffect(() => { if (theme !== srcTheme) retheme(); }, [theme]);
 
 	return (
-		<div id={id} ref={root} tabIndex={-1} aria-label="unkernel's documentation" className="absolute inset-0 flex flex-col outline-none">
+		<div id={id} ref={root} tabIndex={-1} aria-label="y4y0's documentation" className="absolute inset-0 flex flex-col outline-none">
 			<div className="relative flex flex-none items-center gap-1 border-b border-line bg-surface px-1.5 py-1 pointer-coarse:gap-1.5 pointer-coarse:py-1.5">
 				<button id={`${id}-home`} type="button" className={tool} title="Home" aria-label="Back to the first page" onClick={docsHome}>
 					{HOME_SVG}
@@ -74,7 +74,7 @@ export function Docs({ id }: { id: string }) {
 				{loading && <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-px animate-pulse bg-accent" />}
 			</div>
 			<div className="relative min-h-0 flex-1">
-				<iframe key={nav} ref={frame} id={`${id}-frame`} src={DOCS_EMBED_URL[srcTheme]} title="unkernel's documentation" {...CREDENTIALLESS}
+				<iframe key={nav} ref={frame} id={`${id}-frame`} src={DOCS_EMBED_URL[srcTheme]} title="y4y0's documentation" {...CREDENTIALLESS}
 					className="absolute inset-0 h-full w-full border-0" onLoad={() => { setLoading(false); if (theme !== srcTheme) retheme(); }} />
 			</div>
 		</div>

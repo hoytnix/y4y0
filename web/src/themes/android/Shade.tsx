@@ -88,7 +88,7 @@ export function Shade({ onApplet, inside: _inside, ...props }: PanelProps) {
 							<footer className="md-qs-foot">
 								<IconButton id="tb-cc-log" label="Kernel log" icon="article" keys={byId.get("tb-cc-log")?.keys} onClick={() => pick(byId.get("tb-cc-log")!)} />
 								<IconButton id="tb-cc-keys" label="Keyboard shortcuts" icon="keyboard" keys={byId.get("tb-cc-keys")?.keys} onClick={() => pick(byId.get("tb-cc-keys")!)} />
-								<IconButton id="tb-cc-about" label="About unkernel" icon="info" onClick={() => pick(byId.get("tb-cc-about")!)} />
+								<IconButton id="tb-cc-about" label="About y4y0" icon="info" onClick={() => pick(byId.get("tb-cc-about")!)} />
 								<span className="md-qs-gap" data-m-empty="" />
 								<IconButton id="tb-cc-settings" label="Settings" icon="settings" keys={byId.get("tb-cc-settings")?.keys} onClick={() => pick(byId.get("tb-cc-settings")!)} />
 								<IconButton id="md-qs-power" label="Power menu" icon="power_settings_new" on={power} onClick={() => setPower((p) => !p)} />

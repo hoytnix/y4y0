@@ -1,7 +1,7 @@
 {
-  "name": "unkernel-web",
+  "name": "y4y0-web",
   "private": true,
-  "description": "The unkernel browser page: React, Tailwind, Vite + Nitro on the SDK (js/) from source",
+  "description": "The y4y0 browser page: React, Tailwind, Vite + Nitro on the SDK (js/) from source",
   "license": "MIT",
   "type": "module",
   "scripts": {

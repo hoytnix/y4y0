@@ -1,4 +1,4 @@
-<h1 align="center"><img alt="unkernel" src="assets/logo-wordmark.svg" width="400"></h1>
+<h1 align="center"><img alt="y4y0" src="assets/logo-wordmark.svg" width="400"></h1>
 
 **A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.**
 
@@ -12,7 +12,7 @@
   <a href="#-use-it-from-javascript">JavaScript SDK</a>
 </p>
 
-unkernel is Linux 7.x built as a single wasm module with a real MMU. The
+y4y0 is Linux 7.x built as a single wasm module with a real MMU. The
 kernel (syscalls, scheduler, memory management, ext4, TCP/IP) is compiled
 code, not emulated, so programs get Linux's own behavior down to the edge
 cases. Only user programs are emulated: unmodified aarch64 (arm64) Linux
@@ -31,7 +31,7 @@ explains the design.
 ## ⚡ Performance
 
 Much of what makes a system feel slow lives in the kernel: starting
-processes, syscalls, page faults, file and network I/O. In unkernel that
+processes, syscalls, page faults, file and network I/O. In y4y0 that
 path runs at wasm speed.
 
 - **Boot**: the kernel reaches `/init` about 70 ms after it starts, and the Alpine
@@ -118,7 +118,7 @@ overlayfs, behaves as it does on a server, because it runs the same code.
   `/dev/fb0`, evdev and ALSA. Try `glimmer`, a tiny game with sound.
 - **[Embed Linux in your app](#-use-it-from-javascript)** with a
   zero-dependency TypeScript SDK, published as
-  [`unkernel`](https://www.npmjs.com/package/unkernel). The same kernel file
+  [`y4y0`](https://www.npmjs.com/package/y4y0). The same kernel file
   runs in Node and in every supported browser, optionally [in a
   worker](#run-it-in-a-worker). [Disks](#add-disks) can be local ext4 images,
   http(s) images fetched by range, or a persistent disk in OPFS or
@@ -208,7 +208,7 @@ point `?wisp=` at your own proxy.
 ## 💻 Run it from the terminal
 
 ```sh
-npx unkernel
+npx y4y0
 ```
 
 This boots Alpine, with networking over your host's sockets. Press
@@ -217,15 +217,15 @@ the first run downloads the Alpine image (about 4 MB) from the GitHub
 release of your version and keeps it in `~/.cache/unkernel`.
 
 ```sh
-npx unkernel --distro debian                 # Debian 13 instead (about 78 MB, downloaded once)
-npx unkernel --distro none                   # no distro: the base shell (busybox)
-npx unkernel --data my-data.img              # changes persist on a /data disk, created on first use
-npx unkernel --display --sound               # a framebuffer and a sound card
-npx unkernel --mem 1024 --no-net             # more memory, no network
-npx unkernel --mount .:/work                 # this directory at /work in the guest (:ro for read-only)
-npx unkernel --forward 8000:80               # host 127.0.0.1:8000 to port 80 in the guest
-npx unkernel --timeout 60 --input '{8}uname -a\n{2}poweroff\n'   # scripted: wait, type, wait, type
-npx unkernel --help                          # everything else
+npx y4y0 --distro debian                 # Debian 13 instead (about 78 MB, downloaded once)
+npx y4y0 --distro none                   # no distro: the base shell (busybox)
+npx y4y0 --data my-data.img              # changes persist on a /data disk, created on first use
+npx y4y0 --display --sound               # a framebuffer and a sound card
+npx y4y0 --mem 1024 --no-net             # more memory, no network
+npx y4y0 --mount .:/work                 # this directory at /work in the guest (:ro for read-only)
+npx y4y0 --forward 8000:80               # host 127.0.0.1:8000 to port 80 in the guest
+npx y4y0 --timeout 60 --input '{8}uname -a\n{2}poweroff\n'   # scripted: wait, type, wait, type
+npx y4y0 --help                          # everything else
 ```
 
 Without `--data`, changes to the root file system are kept in memory and
@@ -254,7 +254,7 @@ Most "Linux in the browser" projects take one of three approaches:
   have to be rebuilt, and `fork` and anything else that needs an MMU breaks
   or is approximated.
 
-unkernel keeps the best of each: the real Linux kernel, running at native
+y4y0 keeps the best of each: the real Linux kernel, running at native
 wasm speed, under unmodified binaries with a real MMU.
 
 | Approach | Kernel | User space | MMU |
@@ -263,7 +263,7 @@ wasm speed, under unmodified binaries with a real MMU.
 | Syscall emulators (WebVM / CheerpX) | none: a runtime reimplements the syscalls | unmodified, emulated | the runtime's own |
 | POSIX runtimes for wasm (Wasmer WASIX, WebContainers, BrowserPod) | none: a runtime provides the syscalls | rebuilt for wasm, or JavaScript | none |
 | Linux without an MMU (linux-wasm, tombl/linux, WasmLinux (LKL)) | Linux, native wasm | rebuilt for wasm | none |
-| **unkernel** | **Linux, native wasm** | **unmodified aarch64, emulated** | **real page tables** |
+| **y4y0** | **Linux, native wasm** | **unmodified aarch64, emulated** | **real page tables** |
 
 The kernel is compiled straight to WebAssembly. User programs run on
 **kwemu**, an aarch64 CPU written in Zig and linked into the kernel. kwemu
@@ -297,7 +297,7 @@ controller](#usb-devices) (kwusb).
 The design helps most with syscalls. These were measured under Node:
 
 <p align="center">
-  <img alt="Time per operation for native, qemu-user, qemu-system and unkernel: getppid 110, 320, 1662 and 172 ns; read 64 B from /dev/zero 161, 481, 2247 and 172 ns; pipe write + read 417, 1032, 7256 and 482 ns; fork + exit + wait 73, 537, 1178 and 57 µs" src="assets/performance.svg" width="760">
+  <img alt="Time per operation for native, qemu-user, qemu-system and y4y0: getppid 110, 320, 1662 and 172 ns; read 64 B from /dev/zero 161, 481, 2247 and 172 ns; pipe write + read 417, 1032, 7256 and 482 ns; fork + exit + wait 73, 537, 1178 and 57 µs" src="assets/performance.svg" width="760">
 </p>
 
 In this test (2026-11-14) fork is faster than native. Pure computation is
@@ -338,11 +338,11 @@ well behind native.
 ## 🧩 Use it from JavaScript
 
 ```sh
-npm install unkernel
+npm install y4y0
 ```
 
 ```js
-import { createKernel, fetchDistro } from "unkernel";
+import { createKernel, fetchDistro } from "y4y0";
 
 const vm = await createKernel({ distro: await fetchDistro("alpine") });   // Alpine, no network
 vm.onOutput((bytes) => process.stdout.write(bytes));
@@ -351,15 +351,15 @@ vm.write("uname -a; poweroff\n");
 const { code, kind } = await vm.exited;          // 0, "halt"
 ```
 
-Importing `unkernel` picks the Node or browser entry automatically, and
-`unkernel/node` or `unkernel/web` selects one explicitly. The kernel ships
-in the package (`unkernel/unkernel.wasm`) and loads from next to the entry,
+Importing `y4y0` picks the Node or browser entry automatically, and
+`y4y0/node` or `y4y0/web` selects one explicitly. The kernel ships
+in the package (`y4y0/unkernel.wasm`) and loads from next to the entry,
 streamed and compiled while it downloads. Vite's dev server before Vite 8
 pre-bundles the entry away from it (and from the GL and Vulkan renderers'
-files): there, add `optimizeDeps: { exclude: ["unkernel"] }` to the Vite
+files): there, add `optimizeDeps: { exclude: ["y4y0"] }` to the Vite
 config. It carries a small base system that mounts a distro image
 read-only under an overlay root and runs its init; `createKernel()`
-without `distro` boots the base shell (busybox and unkernel's tools),
+without `distro` boots the base shell (busybox and y4y0's tools),
 which needs no download.
 
 The distro images are not in the package. On Node, `fetchDistro("alpine")`
@@ -381,7 +381,7 @@ disk (labelled `kwdata`) is attached: then each distro keeps them in
 ### Add a network
 
 ```js
-import { createKernel, directBackend, wispBackend } from "unkernel";
+import { createKernel, directBackend, wispBackend } from "y4y0";
 
 await createKernel({ net: directBackend() });                       // Node: host sockets
 await createKernel({ net: wispBackend("wss://wisp.example/") });    // anywhere: your Wisp proxy
@@ -461,7 +461,7 @@ one is usable. While it is not (offline, not found, not approved) that
 traffic is refused, never sent through the backend. `acceptRoutes` adds
 the peers' subnet routes. There is no IPv6 and the tunnel's MTU is 1280.
 
-From the terminal, `npx unkernel --tailscale-authkey KEY
+From the terminal, `npx y4y0 --tailscale-authkey KEY
 --tailscale-state ts.json --tailscale-exit-node my-server` does the same
 (`--help` lists the `--tailscale-*` options); on the page it is in
 Settings, Network, Tailscale.
@@ -469,7 +469,7 @@ Settings, Network, Tailscale.
 ### Add disks
 
 ```js
-import { createImageFromKwsparse, createKernel, bundledBoot, openDisk } from "unkernel/node";
+import { createImageFromKwsparse, createKernel, bundledBoot, openDisk } from "y4y0/node";
 
 const vm = await createKernel({
   distro,
@@ -549,7 +549,7 @@ bad `cwd`, `kwtty: no user NAME`. Its `stage` (`"exec"`, `"chdir"` or
 `"user"`) and `guestCode` (the errno name, such as `"ENOENT"`, `"EACCES"`
 or `"ENOTDIR"`; none for an unknown user) say the same without parsing. A
 program that starts and fails is not an error: `exec()` resolves with its
-`exitCode`. A guest that does not run unkernel's terminal server rejects
+`exitCode`. A guest that does not run y4y0's terminal server rejects
 with `ETIMEDOUT` after `timeout` (30 s by default).
 
 On every distro image, `node`, `npm`, `npx`, `bun`, `bunx`, `uv`, `uvx`,
@@ -614,7 +614,7 @@ kills it, and a throw prints the message and exits 1.
 ### Mount host files
 
 ```js
-import { createKernel, MemoryFs, nodeFs } from "unkernel";
+import { createKernel, MemoryFs, nodeFs } from "y4y0";
 
 const mem = new MemoryFs();
 mem.onChange((c) => console.log(c.type, c.path));   // what the guest changed
@@ -721,7 +721,7 @@ MicroPython boards (ESP32, Raspberry Pi Pico) on those ports.
 ### Bluetooth
 
 ```js
-import { createKernel, VirtualLeController, WebBluetoothCentral } from "unkernel";
+import { createKernel, VirtualLeController, WebBluetoothCentral } from "y4y0";
 
 const vm = await createKernel({ bluetooth: true });       // kwbt: hci0 while a controller is attached
 const central = new WebBluetoothCentral();
@@ -763,7 +763,7 @@ controls yet.
 ### Display, input and sound
 
 ```js
-import { createKernel, domCodeToLinux, pcmToFloat32 } from "unkernel";
+import { createKernel, domCodeToLinux, pcmToFloat32 } from "y4y0";
 
 const vm = await createKernel({
   display: { width: 800, height: 600 },          // the guest gets /dev/fb0
@@ -788,7 +788,7 @@ a fresh frame.
 In browsers, `createAudioOut()` plays the guest's sound with Web Audio:
 
 ```js
-import { createAudioOut, createKernel } from "unkernel/web";
+import { createAudioOut, createKernel } from "y4y0/web";
 
 button.hidden = true;
 const audio = createAudioOut({
@@ -805,7 +805,7 @@ a clip that has ended by then plays whole, a stream joins live.
 outlives it: pass it to the next kernel, or `close()` it.
 
 `soundIn` gives the card a capture substream (what `arecord` or a read of
-`/dev/dsp` records): `createAudioIn()` from `unkernel/web` is the user's
+`/dev/dsp` records): `createAudioIn()` from `y4y0/web` is the user's
 microphone, asked for only when a guest program starts recording and let
 go when it closes the device (silence until then); anywhere else, a
 source's `read(out, rate)` fills `out` with mono samples in [-1, 1]:
@@ -816,7 +816,7 @@ const vm = await createKernel({ sound: audio, soundIn: createAudioIn() });
 
 `camera` gives the guest `/dev/video0` (V4L2: I420, NV12 and YUYV up to 1280x720
 at 30 frames a second, for `v4l2-ctl`, ffmpeg, GStreamer or a browser in
-the guest): `createCamera()` from `unkernel/web` is the user's camera,
+the guest): `createCamera()` from `y4y0/web` is the user's camera,
 asked for only when a guest program starts streaming and let go when it
 stops (black frames until then); anywhere else, a source's `read(out,
 format)` writes the current frame in the stream's format, and `true` gives
@@ -899,7 +899,7 @@ Node has no WebCodecs, so there `va` is ignored with a log line.
 ### Save and restore a machine
 
 ```js
-import { createKernel, decodeSnapshot, encodeSnapshot } from "unkernel";
+import { createKernel, decodeSnapshot, encodeSnapshot } from "y4y0";
 
 const sh = await vm.spawn("sh", [], { detachable: true });   // survives the restore
 await vm.snapshot({ commit: (snap) => writeFile("vm.snap", encodeSnapshot(snap)) });   // stored, then stopped
@@ -976,7 +976,7 @@ guest memory). `node test/profile.ts` measures your host, and the page's
 ### Boot options and helpers
 
 ```js
-import { checkSupport, ConsoleRouter, createKernel } from "unkernel";
+import { checkSupport, ConsoleRouter, createKernel } from "y4y0";
 
 const support = await checkSupport();            // JSPI and the rest, before you boot
 if (!support.ok) throw new Error(support.problems.join("\n"));
@@ -1096,13 +1096,13 @@ otherwise. The JavaScript SDK and page (`js/`, `web/`, SDK tests) are MIT
 ([LICENSE-MIT](LICENSE-MIT)), so you can embed them anywhere.
 
 The npm package ships a Linux kernel (GPL-2.0) with a small base system
-(Alpine's static busybox, GPL-2.0, and unkernel's own tools), so it is `MIT
+(Alpine's static busybox, GPL-2.0, and y4y0's own tools), so it is `MIT
 AND GPL-2.0-only`. It also ships the guest GL renderer (`virgl.wasm`:
-virglrenderer and Emscripten's runtime, MIT, with unkernel's glue,
+virglrenderer and Emscripten's runtime, MIT, with y4y0's glue,
 GPL-2.0-or-later) and the guest Vulkan translator (`kwvk-naga.wasm`: naga
-and its Rust dependencies, MIT or Apache-2.0, with unkernel's glue,
+and its Rust dependencies, MIT or Apache-2.0, with y4y0's glue,
 GPL-2.0-or-later). [THIRD-PARTY.md](THIRD-PARTY.md), in the package and on
-the page at `/licenses.md`, lists what is not unkernel's, with the notices
+the page at `/licenses.md`, lists what is not y4y0's, with the notices
 its licenses ask for. The distro images it downloads hold the distributions'
 packages, which keep their own licenses. The
 kernel's source is Linux 7.3.8 plus

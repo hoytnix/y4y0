@@ -29,7 +29,7 @@ export const DEFAULT_THEME = ((): string => {
 })();
 
 export const THEMES: ThemeInfo[] = [
-	{ id: OWN_THEME, name: "unkernel", load: async () => ({ theme: {} }) },
+	{ id: OWN_THEME, name: "y4y0", load: async () => ({ theme: {} }) },
 	{ id: "gnome", name: "GNOME", load: () => import("./gnome/index.tsx") },
 	{ id: "kde", name: "KDE Plasma", load: () => import("./kde/index.tsx") },
 	{ id: "ios", name: "iOS", load: () => import("./ios/index.tsx") },

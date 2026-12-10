@@ -3,10 +3,10 @@
 
 # Third-party software
 
-What unkernel's build outputs carry that is not unkernel's own, under which
+What y4y0's build outputs carry that is not y4y0's own, under which
 license, and the notices those licenses ask to travel with it. The outputs
-are the npm package [`unkernel`](https://www.npmjs.com/package/unkernel),
-the GitHub release's assets and the page. unkernel's own code is
+are the npm package [`y4y0`](https://www.npmjs.com/package/y4y0),
+the GitHub release's assets and the page. y4y0's own code is
 GPL-2.0-or-later ([LICENSE](LICENSE)), its SDK and page MIT
 ([LICENSE-MIT](LICENSE-MIT)); the source of everything below, and how it is
 built, is at <https://github.com/pithings/unkernel>.
@@ -26,7 +26,7 @@ built, is at <https://github.com/pithings/unkernel>.
 
 [virglrenderer](https://gitlab.freedesktop.org/virgl/virglrenderer) 1.3.0
 with [gl/patches/virglrenderer](gl/patches/virglrenderer), compiled to wasm
-by [Emscripten](https://emscripten.org/) 6.0.13 with unkernel's glue
+by [Emscripten](https://emscripten.org/) 6.0.13 with y4y0's glue
 ([gl/wasm](gl/wasm), GPL-2.0-or-later). The module as a whole is
 distributed under GPL-2.0-or-later; the parts below keep their own licenses.
 
@@ -96,7 +96,7 @@ SUCH DAMAGE.
 
 ## The guest Vulkan translator (`kwvk-naga.wasm`)
 
-unkernel's SPIR-V to WGSL translator ([vk/naga](vk/naga),
+y4y0's SPIR-V to WGSL translator ([vk/naga](vk/naga),
 GPL-2.0-or-later) compiled to wasm with the Rust crates locked in
 [vk/naga/Cargo.lock](vk/naga/Cargo.lock), which keep their own licenses;
 where a crate offers a choice, it is used under MIT.
@@ -115,7 +115,7 @@ where a crate offers a choice, it is used under MIT.
   zerocopy-derive, unicode-ident) run only at build time.
 
 The guest's Vulkan ICD (`libvulkan_kw.so`, in the kernel bundle's base) is
-unkernel's own ([vk/icd](vk/icd), GPL-2.0-or-later), built against the
+y4y0's own ([vk/icd](vk/icd), GPL-2.0-or-later), built against the
 Khronos Vulkan headers (Apache-2.0 OR MIT). It speaks wland's
 `wland_external_buffer_manager_v1` from an interface description written
 out by hand after wland's `protocol/wland-external-buffer-v1.xml`
@@ -125,7 +125,7 @@ out by hand after wland's `protocol/wland-external-buffer-v1.xml`
 
 Alpine Linux and Debian images hold those distributions' packages, which
 keep their own licenses (Debian's in `/usr/share/doc/*/copyright`). The
-files unkernel adds are listed, with their license, in
+files y4y0 adds are listed, with their license, in
 `/usr/share/licenses/unkernel` in the guest. The Debian image also carries
 `/usr/lib/kw/wlandr`, the relay of [wland](https://github.com/pithings/wland)
 (MPL-2.0 AND MIT, source in that repository).

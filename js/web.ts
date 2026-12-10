@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
-// unkernel for browsers: the universal SDK plus HTTP disks with an
+// y4y0 for browsers: the universal SDK plus HTTP disks with an
 // IndexedDB overlay, Web Audio output, memory sizing for the device, and
 // the bundled kernel fetched (and compiled while it downloads) from next to
 // this module.
@@ -8,7 +8,7 @@
 // fetched cross-origin): host alpine.erofs (from a release, with its
 // distros.json) yourself and pass its URL, read lazily with Range requests.
 //
-//   import { createKernel, wispBackend } from "unkernel";
+//   import { createKernel, wispBackend } from "y4y0";
 //   const vm = await createKernel({ distro: "/distros/alpine.erofs",
 //     net: wispBackend("wss://wisp.example/"), onProgress: (p) => console.log(p) });
 //   vm.onOutput((b) => term.write(b));

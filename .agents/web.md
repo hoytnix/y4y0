@@ -341,7 +341,7 @@ deploying the page needs no kernel toolchain.
   viewport shorter than the screen by the status bar and shows nothing below it (WebKit
   bug 301108). iOS reads the style when the app is added to the home screen, so the bar
   keeps the theme shown then.
-- The tab's title is `<mark> unkernel`: one character for the machine's
+- The tab's title is `<mark> y4y0`: one character for the machine's
   state (ui.ts `titleMark()`, from the store's state, label and
   `suspended`, set in the store's listener, so synchronously with each
   change and before a hidden page may be frozen): `▶` (U+25B6 with U+FE0E,

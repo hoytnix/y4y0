@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 608" width="800" height="608" role="img" aria-labelledby="title desc">
   <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
   <!-- Copyright (C) 2026 Pooya Parsa <pooya@pi0.io> -->
-  <title id="title">How unkernel fits together</title>
+  <title id="title">How y4y0 fits together</title>
   <desc id="desc">Unmodified aarch64 Linux programs run on kwemu, an aarch64 CPU linked into the Linux 7.x kernel; both are built into unkernel.wasm, and the kernel runs as native wasm. Programs make syscalls into the kernel (MMU, cgroups, namespaces, ext4, overlayfs, FUSE, 9p, TCP/IP, TUN, vsock, ALSA, evdev, fbdev), which talks through paravirtual devices to the JavaScript SDK: console, terminals, exec, host files, disks, network, fetch, screen, input, sound, vsock, shared memory, snapshots and workers.</desc>
   <style>
     svg { --card: #ffffff; --stroke: #e2e8f0; --text: #0f172a; --muted: #64748b; --pill: #f8fafc; --pillstroke: #e2e8f0; --line: #94a3b8; --mod1: #eef2ff; --mod2: #f5f3ff; --modstroke: #c7d2fe; --green: #16a34a; --amber: #d97706; --blue: #2563eb; --dot: #6366f1; --shadow: 0.07; }

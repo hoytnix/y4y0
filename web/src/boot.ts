@@ -735,7 +735,7 @@ export function start(): void {
 		live = `[${SGR.busy}${t}${SGR.off}]${a}${b && `${SGR.gray}${b}${SGR.off}`}`;
 		if (!quietResume) write(`\r\x1b[K${live}`);
 	}
-	hostLine(`${SGR.bold}unkernel${SGR.off} ${SGR.dim}· Linux on WebAssembly${SGR.off}\r\n`);
+	hostLine(`${SGR.bold}y4y0${SGR.off} ${SGR.dim}· Linux on WebAssembly${SGR.off}\r\n`);
 	ok("Checked browser features", ui.stageTime("preflight"));
 
 	// --- console output ------------------------------------------------------------

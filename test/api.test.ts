@@ -8,7 +8,7 @@
 // image and skip when it is not built.
 //
 //   node --test test/api.test.ts                       # from source (js/node.ts)
-//   UNKERNEL_DIST=1 node --test test/api.test.ts       # the built package ("unkernel" -> dist/)
+//   UNKERNEL_DIST=1 node --test test/api.test.ts       # the built package ("y4y0" -> dist/)
 //   UNKERNEL_TEST_WISP=wss://... ...                  # also a Wisp server on the internet (sent Origin: http://localhost)
 //   UNKERNEL_TEST_KERNEL=path ...                      # another bundle instead of the bundled kernel
 //   UNKERNEL_TEST_DISTRO_DIR=dir ...                   # where alpine.erofs is (default vendor/build/distro)
@@ -33,7 +33,7 @@ import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { Worker } from "node:worker_threads";
 
-const spec = process.env.UNKERNEL_DIST ? "unkernel" : "../js/node.ts";
+const spec = process.env.UNKERNEL_DIST ? "y4y0" : "../js/node.ts";
 const sdk: typeof import("../js/node.ts") = await import(spec);
 const { createKernel, ConsoleRouter, NetStack, directBackend, wispBackend, FileDisk, bundledBoot, bundledKernelUrl, createImageFromKwsparse, MemoryFs, nodeFs } = sdk;
 type Instance = Awaited<ReturnType<typeof createKernel>>;

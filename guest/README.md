@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 Pooya Parsa <pooya@pi0.io> -->
 # guest/
 
-What runs inside unkernel: the base initramfs that the kernel bundle
+What runs inside y4y0: the base initramfs that the kernel bundle
 (`unkernel.wasm`) boots, the distro images it mounts under an overlay root
 (with their index `distros.json`), and the guest programs. The npm package
 carries the bundle; the images are release assets that the SDK's
@@ -57,7 +57,7 @@ base id (`/kw/layer/usr/lib/kw-base`), `image` the image id from `NAME.id`.
   comment syntax keeps its header in `NAME.license`, which is not
   installed. Mode: 755 with the x bit, else 644 (umask 022); anything else
   is set by the build script. No heredocs for image content.
-- What unkernel adds to an image is named `kw-*` or lives under
+- What y4y0 adds to an image is named `kw-*` or lives under
   `/usr/lib/kw/`, so the kw layer never shadows a distro's file. The kw
   layer is RAM-resident: keep it small. Its scripts run the base's busybox
   (`#!/run/kw-lower/bin/busybox sh`), so they work on any distro, and only
@@ -145,4 +145,4 @@ UNKERNEL_TEST_KERNEL=/tmp/b/unkernel.wasm UNKERNEL_TEST_DISTRO_DIR=/tmp/d pnpm t
 4. `guest/build.sh distro NAME`, then boot it with `node js/cli.ts --distro
    NAME`; `test/distro.test.ts` lists the distros it runs. Once a release
    carries it (distros.json lists every image built), `fetchDistro("NAME")`
-   and `npx unkernel --distro NAME` find it.
+   and `npx y4y0 --distro NAME` find it.

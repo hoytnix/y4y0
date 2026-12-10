@@ -1,4 +1,4 @@
-# The SDK (`js/`, npm `unkernel`)
+# The SDK (`js/`, npm `y4y0`)
 
 The SDK is the host runtime, shared by the CLI, the page and npm users.
 README.md documents its public API. This file covers the rules and the
@@ -35,17 +35,17 @@ parts that are easy to get wrong.
 - Entries `js/node.ts`, `js/web.ts` and `js/cli.ts` become `dist/*.mjs`
   and `.d.mts`, with shared code in `dist/_chunks/`. A copy of
   `vendor/build/bundle/unkernel.wasm` (the base bundle) goes along as
-  `dist/unkernel.wasm` (export `unkernel/unkernel.wasm`), and the build
+  `dist/unkernel.wasm` (export `y4y0/unkernel.wasm`), and the build
   fails if the bundle is missing. `js/unkernel.wasm` is a symlink to that
   bundle. No distro image is in the package (Distro images, below). The
   guest GL renderer, `vendor/build/gl-wasm/virgl.mjs` and `virgl.wasm`
   (`gl/wasm/build.sh`; `UNKERNEL_GL=dir` takes another build), goes along
   the same way as `dist/virgl.mjs` and `dist/virgl.wasm` (exports
-  `unkernel/virgl.mjs`, `unkernel/virgl.wasm`; `js/virgl.mjs` and
+  `y4y0/virgl.mjs`, `y4y0/virgl.wasm`; `js/virgl.mjs` and
   `js/virgl.wasm` are symlinks), and the build fails without it. Guest
   Vulkan's SPIR-V translator, `vendor/build/vk/kwvk-naga.wasm`
   (`vk/naga/build.sh`; `UNKERNEL_VK=file` takes another), goes along as
-  `dist/kwvk-naga.wasm` (export `unkernel/kwvk-naga.wasm`), with a warning
+  `dist/kwvk-naga.wasm` (export `y4y0/kwvk-naga.wasm`), with a warning
   instead of a failure where it is missing; the web entry finds it with
   `new URL("./kwvk-naga.wasm", import.meta.url)` and imports the renderer
   (`vk-host.ts`, `vk-shader.ts`) dynamically, so they are chunks of their

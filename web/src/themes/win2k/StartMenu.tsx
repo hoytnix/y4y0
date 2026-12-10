@@ -161,12 +161,12 @@ function Panels({ onRun }: { onRun: () => void }) {
 	const ui = KW.ui;
 	const cfg = KW.config;
 	const main: Entry[] = [
-		{ key: "about", label: "About unkernel", icon: <Glyph name="mark" size={32} />, run: openAbout, tip: "Linux on WebAssembly" },
+		{ key: "about", label: "About y4y0", icon: <Glyph name="mark" size={32} />, run: openAbout, tip: "Linux on WebAssembly" },
 		sep("m-sep0"),
 		{ key: "programs", label: "Programs", icon: big("programs"), sub: programs },
 		{ key: "settings", label: "Settings", icon: big("settings"), sub: settings },
 		{ key: "search", label: "Search", icon: big("search"), sub: "search" },
-		{ key: "help", label: "Help", icon: big("help"), run: openDocs, tip: "The unkernel documentation" },
+		{ key: "help", label: "Help", icon: big("help"), run: openDocs, tip: "The y4y0 documentation" },
 		{ key: "run", label: "Run…", icon: big("run"), run: onRun, tip: "Runs a command in a new Terminal window" },
 		sep("m-sep1"),
 		suspended ? { key: "resume", label: "Resume", icon: big("resume"), run: () => ui?.resume() }
@@ -314,7 +314,7 @@ function Panels({ onRun }: { onRun: () => void }) {
 		return (
 			<div key={level} ref={(el) => { panels.current[level] = el; }} role="menu" aria-label={level ? levels[level - 1]!.find((e) => e.key === path[level - 1])?.label : "Start"}
 				className={`w2k-sm-panel ${level ? "w2k-sm-sub" : "w2k-sm-main"}`} style={level ? undefined : { left: place.left, bottom: place.bottom }}>
-				{!level && <div aria-hidden="true" className="w2k-banner"><span><b>unkernel</b> Linux on WebAssembly</span></div>}
+				{!level && <div aria-hidden="true" className="w2k-banner"><span><b>y4y0</b> Linux on WebAssembly</span></div>}
 				<div className="w2k-sm-items">
 					{isSearch && (
 						<label className="w2k-sm-search">

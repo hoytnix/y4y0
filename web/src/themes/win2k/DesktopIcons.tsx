@@ -23,7 +23,7 @@ const PLACES: Place[] = [
 	{ id: "system", label: "System", icon: "computer", tip: "The machine: its state, resources, processes and the boot", open: () => openSection("status") },
 	{ id: "console", label: "Console", icon: "terminal", tip: "The console's Terminal window", open: () => showWindow(CONSOLE_WIN) },
 	{ id: "settings", label: "Settings", icon: "settings", tip: "The page's settings: boot options, storage, network, devices, the desktop", open: openSettings },
-	{ id: "docs", label: "Docs", icon: "help", tip: "The unkernel documentation", open: openDocs },
+	{ id: "docs", label: "Docs", icon: "help", tip: "The y4y0 documentation", open: openDocs },
 ];
 
 export function DesktopIcons() {

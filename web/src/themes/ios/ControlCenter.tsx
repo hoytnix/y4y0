@@ -43,7 +43,7 @@ export function ControlCenter({ onApplet, inside: _inside, ...props }: PanelProp
 						<section className="ios-mod ios-mod-2x2 ios-machine" aria-label="Machine" data-phase={sys.phase}>
 							<span className="ios-machine-dot" aria-hidden="true" />
 							<span className="ios-machine-label">{sys.label}</span>
-							<span className="ios-machine-sub">{sys.uptime ? `up ${sys.uptime}` : errors ? `${errors} error${errors > 1 ? "s" : ""}` : "unkernel"}</span>
+							<span className="ios-machine-sub">{sys.uptime ? `up ${sys.uptime}` : errors ? `${errors} error${errors > 1 ? "s" : ""}` : "y4y0"}</span>
 							{sleep && (
 								<button id={sleep.id} type="button" className="ios-round ios-round-lg" aria-label={sleep.label} title={sleep.keys ? `${sleep.label} (${sleep.keys})` : sleep.label}
 									data-on={sleep.icon === "resume" || undefined} onClick={() => pick(sleep)}>

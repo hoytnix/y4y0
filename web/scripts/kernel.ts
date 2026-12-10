@@ -194,7 +194,7 @@ export interface PageGl {
 /** One entry of distros.json (guest/tools/distros-json.mjs). */
 interface IndexEntry { name: string; file: string; size: number; sha256: string; image?: string | null }
 interface DistrosIndex { abi: number | null; base: string | null; distros: IndexEntry[] }
-const UA = { "user-agent": "unkernel-web-build" };
+const UA = { "user-agent": "y4y0-web-build" };
 const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 const log = (msg: string) => console.log(`[kernel] ${msg}`);
 const mib = (n: number) => `${(n / 1048576).toFixed(1)} MiB`;

@@ -156,7 +156,7 @@ export function QuickSettings({ onApplet, ...props }: PopoverProps & { onApplet:
 							<RoundButton id="tb-cc-system" label="System" icon="computer" onClick={go("System", () => openSection("status"))} />
 							<RoundButton id="tb-cc-log" label="Kernel Log" icon="text-x-generic" keys={menuKeys("log")} onClick={go("Kernel log", () => openSection("log"))} />
 							<RoundButton id="tb-cc-keys" label="Keyboard Shortcuts" icon="preferences-desktop-keyboard-shortcuts" keys={menuKeys("keys")} onClick={go("Keyboard shortcuts", () => openSection("keys"))} />
-							<RoundButton id="tb-cc-about" label="About unkernel" icon="help-about" keys={menuKeys("about")} onClick={go("About", openAbout)} />
+							<RoundButton id="tb-cc-about" label="About y4y0" icon="help-about" keys={menuKeys("about")} onClick={go("About", openAbout)} />
 							<RoundButton id="gn-qs-power" label="Power Off / Restart" icon="system-shutdown" on={power} onClick={() => setPower((p) => !p)} />
 						</div>
 						{power && (

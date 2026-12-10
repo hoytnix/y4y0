@@ -1,5 +1,5 @@
 {
-  "name": "unkernel",
+  "name": "y4y0",
   "version": "0.3.0",
   "description": "Linux on WebAssembly: boot Alpine, Debian or your own aarch64 Linux userland in Node or the browser",
   "license": "MIT AND GPL-2.0-only",
@@ -37,7 +37,7 @@
   },
   "types": "./dist/node.d.mts",
   "bin": {
-    "unkernel": "./dist/cli.mjs"
+    "y4y0": "./dist/cli.mjs"
   },
   "files": [
     "dist",
@@ -79,7 +79,7 @@
     "test:bluetooth": "node --test test/bluetooth-host.test.ts test/bluetooth.test.ts",
     "test:usb-host": "node --test test/usb-host.test.ts",
     "test:usb": "node --test test/usb-host.test.ts test/usb.test.ts",
-    "unkernel": "node js/cli.ts",
+    "y4y0": "node js/cli.ts",
     "dev": "pnpm -C web dev",
     "build:web": "pnpm -C web build",
     "start:web": "pnpm -C web start",

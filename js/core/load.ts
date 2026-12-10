@@ -116,7 +116,7 @@ function htmlPageError(head: Uint8Array, url: string): BootError | undefined {
 	while (i < head.length && (head[i] === 0x20 || head[i] === 0x09 || head[i] === 0x0a || head[i] === 0x0d)) i++;
 	if (head[i] !== 0x3c) return undefined;
 	const hint = /\/\.vite\/deps\//.test(url)
-		? `Vite's dependency optimizer moved unkernel away from unkernel.wasm: add "unkernel" to optimizeDeps.exclude in the Vite config, or use Vite 8 or later`
+		? `Vite's dependency optimizer moved y4y0 away from unkernel.wasm: add "y4y0" to optimizeDeps.exclude in the Vite config, or use Vite 8 or later`
 		: "a server's answer for a file it does not have?";
 	return new BootError("download", `${url ? `${url} is` : "The kernel's bytes are"} an HTML page, not the kernel: ${hint}`);
 }

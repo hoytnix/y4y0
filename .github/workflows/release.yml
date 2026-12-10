@@ -438,13 +438,13 @@ jobs:
         run: |
           mkdir -p out
           # A fixed name; the version is inside (package.json) and in the tag.
-          mv "out/$(npm pack --pack-destination out | tail -1)" out/unkernel.tgz
-          if tar -tzf out/unkernel.tgz | grep -E '\.(erofs|ext4|tar|cpio)$'; then
+          mv "out/$(npm pack --pack-destination out | tail -1)" out/y4y0.tgz
+          if tar -tzf out/y4y0.tgz | grep -E '\.(erofs|ext4|tar|cpio)$'; then
             echo "::error::the npm package carries a distro image or initramfs"
             exit 1
           fi
-          size=$(stat -c %s out/unkernel.tgz)
-          echo "npm package: $size bytes packed, $(tar -tzvf out/unkernel.tgz | awk '{ s += $3 } END { print s }') unpacked"
+          size=$(stat -c %s out/y4y0.tgz)
+          echo "npm package: $size bytes packed, $(tar -tzvf out/y4y0.tgz | awk '{ s += $3 } END { print s }') unpacked"
           if [ "$size" -gt 20000000 ]; then
             echo "::error::the npm package is $size bytes (more than 20 MB)"
             exit 1
@@ -523,11 +523,11 @@ jobs:
           VERSION: ${{ needs.guard.outputs.version }}
         run: |
           npm --version
-          if [ "$(npm view "unkernel@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
-            echo "unkernel@$VERSION is on npm already"
+          if [ "$(npm view "y4y0@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "y4y0@$VERSION is on npm already"
             exit 0
           fi
-          npm publish ./out/unkernel.tgz --access public --provenance --tag latest
+          npm publish ./out/y4y0.tgz --access public --provenance --tag latest
 
       - name: Publish the GitHub release
         env:

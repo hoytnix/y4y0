@@ -117,7 +117,7 @@ export function useSystem(): SystemView {
 		{ id: "tb-cc-system", label: "System", icon: "system", keys: menuKeys("system"), run: () => openSection("status") },
 		{ id: "tb-cc-log", label: "Kernel Log", icon: "log", keys: menuKeys("log"), run: () => openSection("log") },
 		{ id: "tb-cc-keys", label: "Keyboard Shortcuts", icon: "keys", keys: menuKeys("keys"), run: () => openSection("keys") },
-		{ id: "tb-cc-about", label: "About unkernel", icon: "about", keys: menuKeys("about"), run: openAbout },
+		{ id: "tb-cc-about", label: "About y4y0", icon: "about", keys: menuKeys("about"), run: openAbout },
 	];
 	const power: Action[] = [
 		...(suspended ? [{ id: "tb-resume", label: "Resume", icon: "resume" as const, run: ui.resume }]

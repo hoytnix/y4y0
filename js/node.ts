@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
-// unkernel for Node (>= 24): the universal SDK plus file disks, direct
+// y4y0 for Node (>= 24): the universal SDK plus file disks, direct
 // networking over host sockets, host directories as guest mounts
 // (nodeFs), the bundled kernel read from disk, and fetchDistro() for the
 // distro images.
 //
-//   import { createKernel, fetchDistro } from "unkernel";
+//   import { createKernel, fetchDistro } from "y4y0";
 //   const vm = await createKernel({ distro: await fetchDistro("alpine") }); // Alpine, no network for the guest
 //   vm.onOutput((b) => process.stdout.write(b));
 //   vm.write("uname -a; poweroff\n");

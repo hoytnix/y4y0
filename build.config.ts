@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
-// obuild config for the `unkernel` npm package (pnpm build).
+// obuild config for the `y4y0` npm package (pnpm build).
 //
-//   js/node.ts -> dist/node.mjs   Node entry ("unkernel" under the node condition, "unkernel/node")
-//   js/web.ts  -> dist/web.mjs    web entry ("unkernel" elsewhere, "unkernel/web")
-//   js/cli.ts  -> dist/cli.mjs    `npx unkernel`
+//   js/node.ts -> dist/node.mjs   Node entry ("y4y0" under the node condition, "y4y0/node")
+//   js/web.ts  -> dist/web.mjs    web entry ("y4y0" elsewhere, "y4y0/web")
+//   js/cli.ts  -> dist/cli.mjs    `npx y4y0`
 //   vendor/build/bundle/unkernel.wasm -> dist/unkernel.wasm
 //                                 (kernel/build.sh base; UNKERNEL_BUNDLE=path takes
 //                                 another, e.g. a KW_BASE_OUT build; every entry finds it
@@ -243,7 +243,7 @@ export default defineBuildConfig({
 			await copyFile(path.resolve(ctx.pkgDir, WASM), path.join(dist, "unkernel.wasm"));
 			for (const f of GL_FILES) await copyFile(path.resolve(ctx.pkgDir, GL_DIR, f), path.join(dist, f));
 			if ((await stat(path.resolve(ctx.pkgDir, VK_WASM)).catch(() => null))?.isFile()) await copyFile(path.resolve(ctx.pkgDir, VK_WASM), path.join(dist, "kwvk-naga.wasm"));
-			else console.warn(`unkernel: ${VK_WASM} is missing (vk/naga): dist/ has no Vulkan translator, createKernel({ vk }) fails at the guest's first Vulkan instance`);
+			else console.warn(`y4y0: ${VK_WASM} is missing (vk/naga): dist/ has no Vulkan translator, createKernel({ vk }) fails at the guest's first Vulkan instance`);
 			// The files an entry loads (itself and its chunks) and its bare imports.
 			const reach = async (entry: string) => {
 				const files = new Map<string, string>(), bare: Array<[string, string]> = [];
@@ -341,7 +341,7 @@ export default defineBuildConfig({
 				const mod = await import(`${pathToFileURL(path.join(dist, entry)).href}?check=${Date.now()}`);
 				if (typeof mod.createKernel !== "function") throw new Error(`dist/${entry} has no createKernel export`);
 			}
-			console.log(`unkernel: dist/unkernel.wasm and the GL renderer (virgl.mjs, virgl.wasm) copied; web entry is free of Node imports; kernel, CPU and WASI program workers inlined; the Tailscale client only in its dynamic chunk; entries link; ${chunks.length} shared chunk(s)`);
+			console.log(`y4y0: dist/unkernel.wasm and the GL renderer (virgl.mjs, virgl.wasm) copied; web entry is free of Node imports; kernel, CPU and WASI program workers inlined; the Tailscale client only in its dynamic chunk; entries link; ${chunks.length} shared chunk(s)`);
 		},
 	},
 });

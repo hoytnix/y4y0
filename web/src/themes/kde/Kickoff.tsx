@@ -120,7 +120,7 @@ function Popup() {
 				place("log", "Kernel Log", "The kernel's messages", icon("computer"), () => openSection("log")),
 				place("keys", "Keyboard Shortcuts", "Every shortcut of the page", icon("configure"), () => openSection("keys")),
 				place("wallpaper", "Wallpaper", "Settings, Desktop: the wallpaper and the desktop's look", icon("userDesktop"), () => openSection("desktop")),
-				place("about", "About unkernel", "Linux on WebAssembly", icon("helpAbout"), openAbout),
+				place("about", "About y4y0", "Linux on WebAssembly", icon("helpAbout"), openAbout),
 			];
 		}
 		if (cat === "fav") {
@@ -200,7 +200,7 @@ function Popup() {
 			<header className="kde-ko-head">
 				<div className="kde-ko-user" style={{ width: sideW }}>
 					<span className="kde-ko-avatar" aria-hidden="true"><BIcon name="startHere" size={18} /></span>
-					<span className="truncate">unkernel</span>
+					<span className="truncate">y4y0</span>
 				</div>
 				<label className="kde-ko-search">
 					<BIcon name="search" size={16} />
