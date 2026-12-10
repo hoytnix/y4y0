@@ -1,0 +1,177 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# /usr/lib/kw/cloud-firstlaunch (the Debian and Alpine images, the same file
+# in each): at the first interactive login, offer to install y4y0-cloud,
+# the manual sync of this y4y0 snapshot (data disk and page settings) to
+# the y4y0 Cloud service, encrypted, 11 GB free per user. The hook is
+# /etc/profile.d/kw-cloud.sh. On yes it downloads the latest release
+# package for this distro from github.com/hoytnix/y4y0-cloud (the /releases/
+# latest API, the .deb here and on Debian, the .apk on Alpine), installs it
+# with the distro's package manager (sudo apt-get / apk add, so its
+# dependencies resolve), and verifies it with `y4y0-cloud --version`. The
+# answer is recorded in /var/lib/kw/y4y0-cloud-firstlaunch.done, in the
+# root overlay's upper layer (on the data disk when the boot has one, in
+# memory only on a tmpfs upper, which asks again next boot), so it asks
+# once; if y4y0-cloud is already installed it records that and asks
+# nothing. It never fails the login: a download or install error prints
+# why and the manual command, records the attempt, and exits 0.
+# KW_CLOUD_DISTRO=debian|alpine overrides /usr/lib/kw-distro, and
+# KW_CLOUD_STATE_DIR the marker directory /var/lib/kw (both for tests).
+
+state_dir=${KW_CLOUD_STATE_DIR:-/var/lib/kw}
+marker=$state_dir/y4y0-cloud-firstlaunch.done
+home_marker=
+[ -n "${HOME:-}" ] && home_marker=$HOME/.local/state/kw/y4y0-cloud-firstlaunch.done
+api=https://api.github.com/repos/hoytnix/y4y0-cloud/releases/latest
+page=https://github.com/hoytnix/y4y0-cloud/releases/latest
+state=declined
+dest=
+
+# sudo: nothing as root, `sudo -n` where it works without a password (both
+# images give their user that), else doas -n, else sudo -n anyway: the
+# package manager then fails plainly and the hint says why.
+sudo=
+if [ "$(id -u)" != 0 ]; then
+	if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+		sudo='sudo -n'
+	elif command -v doas >/dev/null 2>&1; then
+		sudo='doas -n'
+	else
+		sudo='sudo -n'
+	fi
+fi
+
+record() {
+	# record STATE: the marker, system-wide if root (or sudo) can write it,
+	# else this user's. Best effort: never fail the login over it.
+	if [ "$(id -u)" = 0 ]; then
+		mkdir -p "$state_dir" 2>/dev/null && printf '%s\n' "$1" > "$marker" 2>/dev/null && return 0
+	elif [ -n "$sudo" ]; then
+		$sudo mkdir -p "$state_dir" 2>/dev/null &&
+			printf '%s\n' "$1" | $sudo tee "$marker" >/dev/null 2>&1 && return 0
+	fi
+	if [ -n "$home_marker" ]; then
+		mkdir -p "${home_marker%/*}" 2>/dev/null && printf '%s\n' "$1" > "$home_marker" 2>/dev/null
+	fi
+	return 0
+}
+
+hint() {
+	printf 'Install it later by hand: download the package from %s and run:\n' "$page"
+	case $distro in
+	debian) printf '  sudo apt-get install -y ./y4y0-cloud_*_arm64.deb\n' ;;
+	alpine) printf '  sudo apk add --allow-untrusted ./y4y0-cloud-*-r0.apk\n' ;;
+	*)
+		printf '  sudo apt-get install -y ./y4y0-cloud_*_arm64.deb   # Debian\n'
+		printf '  sudo apk add --allow-untrusted ./y4y0-cloud-*-r0.apk   # Alpine\n' ;;
+	esac
+}
+
+fail() {
+	state=failed
+	printf '\ny4y0-cloud: %s\n' "$1" >&2
+	hint
+	record "$state"
+	[ -z "$dest" ] || rm -f "$dest"
+	exit 0
+}
+
+trap 'printf "\n"; record "$state"; exit 0' INT TERM
+
+[ -e "$marker" ] && exit 0
+[ -n "$home_marker" ] && [ -e "$home_marker" ] && exit 0
+if command -v y4y0-cloud >/dev/null 2>&1; then
+	record installed
+	exit 0
+fi
+{ [ -t 0 ] && [ -t 1 ]; } || exit 0
+
+distro=
+[ -r /usr/lib/kw-distro ] && IFS= read -r distro < /usr/lib/kw-distro
+[ -n "${KW_CLOUD_DISTRO:-}" ] && distro=$KW_CLOUD_DISTRO
+case $distro in
+debian | alpine) ;;
+*)
+	if command -v apt-get >/dev/null 2>&1; then distro=debian
+	elif command -v apk >/dev/null 2>&1; then distro=alpine
+	else distro=
+	fi ;;
+esac
+
+printf '\n'
+printf 'Optional: y4y0-cloud syncs this y4y0 snapshot (data disk and page\n'
+printf 'settings) to the y4y0 Cloud service, encrypted, 11 GB free per user.\n'
+printf 'Install y4y0-cloud now? [y/N] '
+IFS= read -r ans || ans=
+ans=$(printf '%s' "$ans" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+case $ans in
+y | Y | yes | Yes | YES) ;;
+*)
+	printf 'Not installed.\n'
+	hint
+	record declined
+	exit 0 ;;
+esac
+state=failed
+
+# download URL FILE, and api_json: curl where there is one (the Alpine
+# image's curl shim takes these options), else wget.
+download() {
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsSL -A y4y0-firstlaunch -o "$2" "$1"
+	elif command -v wget >/dev/null 2>&1; then
+		wget -qO "$2" "$1"
+	else
+		return 1
+	fi
+}
+api_json() {
+	if command -v curl >/dev/null 2>&1; then
+		curl -fsSL -A y4y0-firstlaunch "$api"
+	elif command -v wget >/dev/null 2>&1; then
+		wget -qO- "$api"
+	else
+		return 1
+	fi
+}
+
+json=$(api_json) || fail "could not reach $api (no network?)"
+case $distro in
+debian) suffix=.deb ;;
+alpine) suffix=.apk ;;
+*) fail "cannot tell this distro (no /usr/lib/kw-distro)" ;;
+esac
+url=$(printf '%s' "$json" | grep -o "https://[^\"]*$suffix" | head -n 1)
+[ -n "$url" ] || fail "the latest y4y0-cloud release has no $suffix package"
+dest=/tmp/${url##*/}
+rm -f "$dest"
+download "$url" "$dest" || fail "downloading $url failed"
+
+case $distro in
+debian)
+	# </dev/null: the package manager must not eat what is typed ahead.
+	install_deb() { $sudo apt-get install -y -q --no-install-recommends "$dest" </dev/null; }
+	if ! install_deb; then
+		# The baked package lists age: refresh them and retry once, as
+		# kw-apt-install does for a missing command.
+		printf 'y4y0-cloud: retrying with fresh package lists\n' >&2
+		$sudo apt-get update -q </dev/null >&2 || fail "apt-get update failed"
+		install_deb || fail "apt-get install $dest failed (see above)"
+	fi ;;
+alpine)
+	$sudo apk update </dev/null >&2 || fail "apk update failed (see above)"
+	$sudo apk add --no-cache --allow-untrusted "$dest" </dev/null >&2 ||
+		fail "apk add $dest failed (see above)" ;;
+esac
+rm -f "$dest"
+dest=
+
+if command -v y4y0-cloud >/dev/null 2>&1; then
+	printf 'Installed: %s\n' "$(y4y0-cloud --version 2>/dev/null)"
+	state=installed
+	record "$state"
+else
+	fail "the package installed but y4y0-cloud is not on PATH"
+fi
+exit 0

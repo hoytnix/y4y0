@@ -34,6 +34,13 @@
 #                             the image has no user and every session is
 #                             root's, as before
 #
+#   /usr/lib/kw/cloud-firstlaunch  the first-login offer of y4y0-cloud
+#                             (etc/profile.d/kw-cloud.sh; the same files in
+#                             the Debian image): on yes it downloads the
+#                             latest release's .apk from GitHub and apk adds
+#                             it, and records the answer in /var/lib/kw so
+#                             it asks once
+#
 # OpenSSL's engines, legacy.so and *.dist stay (the image is not
 # RAM-resident), and the image stays what apk installed (`apk audit`
 # clean). Other packages come from apk on first use (the kw layer's shim

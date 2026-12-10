@@ -23,6 +23,18 @@ Things to try
                     Installed into ~/.local/bin the first time you run
                     one (claude and opencode are 250-360 MB, so they
                     need the data disk or plenty of memory).
+  y4y0-cloud        Syncs this snapshot to the y4y0 Cloud service,
+                    encrypted, 11 GB free. At the first login you are
+                    asked whether to install it; by hand, download the
+                    package from
+                    https://github.com/hoytnix/y4y0-cloud/releases/latest
+                    and run:
+@if debian
+  sudo apt-get install -y ./y4y0-cloud_*_arm64.deb
+@end
+@if alpine
+  sudo apk add --allow-untrusted ./y4y0-cloud-*-r0.apk
+@end
 @if debian
   docker run --rm -it alpine
                     Docker is installed and started the first time you
