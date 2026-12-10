@@ -648,10 +648,11 @@ deploying the page needs no kernel toolchain.
   wisp/wrangler.toml`. Workers cannot connect to Cloudflare-hosted sites
   or use port 25, and have no UDP: the guest's UDP flows close at once,
   and DNS still rides the fake addresses (`js/core/net-wisp.ts`).
-  Debian's route
-  (mirror.unkernel.dev/deb) answered another origin with
-  `Access-Control-Allow-Origin: *` (2026-11-28), so apt needs no build
-  setting of its own. A `ws://`
+  apt's hosts (`deb.debian.org`, `apt.ladybird.org`) are not in
+  `DEFAULT_ROUTES`: the upstream mirror's `/deb` and `/ladybird` returned
+  503 on InRelease and 403 on some `.deb` files (ncdu, Qt5 packages;
+  checked 2026-12-10), so apt goes direct over Wisp by default and
+  `?routes=0` is no longer needed for it. A `ws://`
   server is blocked as mixed content on an `https://` page.
 - Tailscale (`?tailscale=1`, off by default; Settings, Network;
   `tailscale.ts`, described at its top): the network becomes a spec with

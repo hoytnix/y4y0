@@ -40,9 +40,10 @@ rAjURvwzxJLB/nSvi7sE
 `;
 
 /**
- * https://apt.ladybird.org/ladybird-noble.sources, over plain HTTP: the page
- * answers that from its mirror (config.ts DEFAULT_ROUTES), and elsewhere the
- * host redirects to https. The key signs the repository either way.
+ * https://apt.ladybird.org/ladybird-noble.sources, over plain HTTP: apt
+ * fetches it direct over Wisp (config.ts DEFAULT_ROUTES no longer routes
+ * this host to the mirror, which returned 503/403 for it), and elsewhere
+ * the host redirects to https. The key signs the repository either way.
  */
 const SOURCES = `Types: deb
 URIs: http://apt.ladybird.org/
