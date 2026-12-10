@@ -114,7 +114,7 @@ curl -sS -i -m 30 -X OPTIONS "$URL/$TAG/alpine.erofs" \
 	-H "Origin: https://y4y0.pages.dev" -H "Access-Control-Request-Method: GET" \
 	-H "Access-Control-Request-Headers: range" | grep -iE '^HTTP/|access-control-(allow-)?(origin|methods|headers)' || true
 echo "-- Range GET $URL/$TAG/alpine.erofs (bytes 0-1023)"
-curl -sS -i -m 30 -o /dev/null -H "Origin: https://y4y0.pages.dev" -H "Range: bytes=0-1023" \
+curl -sS -D - -o /dev/null -m 30 -H "Origin: https://y4y0.pages.dev" -H "Range: bytes=0-1023" \
 	"$URL/$TAG/alpine.erofs" | grep -iE '^HTTP/|access-control-allow-origin|content-range|accept-ranges|content-length|etag' || true
 
 cat <<EOF
