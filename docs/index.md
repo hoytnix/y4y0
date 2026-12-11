@@ -96,7 +96,7 @@ Most "Linux in the browser" projects emulate a whole PC (faithful but slow), emu
 
 ## Requirements
 
-y4y0 needs [JSPI](https://github.com/WebAssembly/js-promise-integration): Node 24+, Chrome / Edge 137+, Firefox 153+, or Safari 27+ (and any browser on iOS/iPadOS 27).
+y4y0 needs [JSPI](https://github.com/WebAssembly/js-promise-integration): Node 24.20+, Chrome / Edge 137+, Firefox 153+, or Safari 27+ (and any browser on iOS/iPadOS 27).
 
 ## Credits
 
