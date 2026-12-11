@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # The y4y0 page's Wisp proxy Worker (worker.js): deploy with
 # `npx wrangler deploy --config wisp/wrangler.toml` from the repository
-# root. The page is built with KW_WISP=wss://y4y0-wisp.<account>.workers.dev/
+# root. The page is built with KW_WISP=wss://wisp.y4y0.com/
 # (.agents/web.md).
 name = "y4y0-wisp"
 main = "worker.js"
@@ -11,4 +11,4 @@ workers_dev = true
 # Space-separated origins allowed to use the proxy (worker.js); any other
 # origin's WebSocket upgrade gets 403.
 [vars]
-ORIGINS = "https://y4y0.pages.dev http://localhost:3000"
+ORIGINS = "https://y4y0.com http://localhost:3000"

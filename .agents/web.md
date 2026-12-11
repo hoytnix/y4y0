@@ -173,16 +173,16 @@ deploying the page needs no kernel toolchain.
   `/releases/latest` redirect). `KW_GITHUB_API` and `KW_GITHUB` replace
   `https://api.github.com` and `https://github.com`, for a stand-in
   server. The hashed assets and `/distros/` below are local builds' only.
-  The deployment on `y4y0.pages.dev` is built with `KW_MIRROR=<R2 public
-  URL>` instead, because the upstream mirror answers a preflight from that
-  origin with 403 and no Range-read image loads:
-  `web/scripts/mirror-r2.sh` mirrors a release into R2 bucket
-  `y4y0-mirror` at `<tag>/<file>` (public r2.dev URL; CORS
-  `web/scripts/r2-cors.json`: `https://y4y0.pages.dev` and
-  `http://localhost:3000`, GET and HEAD, the `Range` header, exposing
+  The deployment on `y4y0.com` is built with
+  `KW_MIRROR=https://mirror.y4y0.com` instead, because the upstream mirror
+  answers a preflight from that origin with 403 and no Range-read image
+  loads: `web/scripts/mirror-r2.sh` mirrors a release into R2 bucket
+  `y4y0-mirror` at `<tag>/<file>` (public `mirror.y4y0.com` URL; CORS
+  `web/scripts/r2-cors.json`: `https://y4y0.com`, `https://y4y0.pages.dev`
+  and `http://localhost:3000`, GET and HEAD, the `Range` header, exposing
   Content-Range, Accept-Ranges, Content-Length, ETag and Last-Modified),
-  then `KW_MIRROR=<r2 public URL> NITRO_PRESET=cloudflare-pages pnpm
-  build:web` and `wrangler pages deploy web/dist --project-name y4y0`.
+  then `KW_MIRROR=https://mirror.y4y0.com NITRO_PRESET=cloudflare-pages
+  pnpm build:web` and `wrangler pages deploy web/dist --project-name y4y0`.
 - The kernel must match the page: a local base bundle whose kwemu ABI is
   not `KW_ABI_VERSION` only gets a warning, a release is refused (above).
   The page's texts and apps (the Ubuntu app's arm64 tarball, the
@@ -640,11 +640,11 @@ deploying the page needs no kernel toolchain.
   `/wisp/` is on the page's own origin, `ws:` or `wss:` as the page is
   `http:` or `https:`), or loaded with `?wisp=`, which overrides it.
   Without `KW_WISP` the default is the project's server. The deployment
-  on `y4y0.pages.dev` is built with
-  `KW_WISP=wss://y4y0-wisp.michael-hoyt.workers.dev/` (and `KW_MIRROR` on
+  on `y4y0.com` is built with
+  `KW_WISP=wss://wisp.y4y0.com/` (and `KW_MIRROR` on
   R2, above): the Worker in `wisp/` (a Wisp v1 server on
   `cloudflare:sockets`, adapted from meta-unkernel's `wisp-worker.js`),
-  whose `ORIGINS` variable allows only `https://y4y0.pages.dev` and
+  whose `ORIGINS` variable allows only `https://y4y0.com` and
   `http://localhost:3000`. Deploy it with `npx wrangler deploy --config
   wisp/wrangler.toml`. Workers cannot connect to Cloudflare-hosted sites
   or use port 25, and have no UDP: the guest's UDP flows close at once,
@@ -656,7 +656,7 @@ deploying the page needs no kernel toolchain.
   copy instead (`web/scripts/mirror-ladybird.sh`): the origin is behind
   Cloudflare, unreachable from the Worker, and the upstream mirror
   answers 403 for it. The y4y0 Cloud service host
-  (`y4y0-cloud-service.michael-hoyt.workers.dev`, the guest `y4y0-cloud`
+  (`sync.y4y0.com`, the guest `y4y0-cloud`
   client's service) routes to this origin's `/cloud-service`
   (`server/cloud.ts`, registered in `vite.config.ts`): the service is a
   Cloudflare Worker the Wisp Worker cannot reach and sends no CORS

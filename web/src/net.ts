@@ -5,8 +5,8 @@
 // fetch() (the SDK's fetchRoutes()).
 import { NetStack, fetchRoutes, wispBackend, type NetSpec, type TailscaleSpec } from "./sdk.ts";
 
-/** The project's Wisp server. It accepts only the page's origins (unkernel.dev, and localhost for the dev server). */
-const PROJECT_WISP_SERVERS = ["wss://wisp.unkernel.dev:6680/"];
+/** The project's Wisp server (wisp/; the deployed page sets it through KW_WISP, this is the fallback for a build without it). It accepts only the page's origins (y4y0.com, and localhost for the dev server). */
+const PROJECT_WISP_SERVERS = ["wss://wisp.y4y0.com/"];
 
 /** A build's Wisp URL: a relative one (`/wisp/`) is on the page's own origin, over ws: or wss: as the page is http: or https:. */
 function wispUrl(u: string): string {

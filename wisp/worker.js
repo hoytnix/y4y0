@@ -5,7 +5,7 @@
 // A Wisp server (protocol v1, TCP only) as a Cloudflare Worker, for the
 // y4y0 page's guest network: the guest's TCP leaves from Cloudflare.
 // Deploy with `npx wrangler deploy --config wisp/wrangler.toml`; the page
-// is built with KW_WISP=wss://y4y0-wisp.<account>.workers.dev/ (.agents/
+// is built with KW_WISP=wss://wisp.y4y0.com/ (.agents/
 // web.md). Only origins in the ORIGINS variable (wisp/wrangler.toml) may
 // connect; a WebSocket from any other origin gets 403. Workers cannot
 // connect to sites hosted on Cloudflare (the guest sees a reset), have

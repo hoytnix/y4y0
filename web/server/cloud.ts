@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
 // /cloud-service/** on the server: the y4y0 Cloud service
-// (y4y0-cloud-service.michael-hoyt.workers.dev) for a guest client
+// (sync.y4y0.com) for a guest client
 // (config.ts DEFAULT_ROUTES). The service is a Cloudflare Worker, so
 // the Wisp Worker cannot open TCP to it; and it sends no CORS headers,
 // so the page itself cannot fetch it cross-origin either. This handler
@@ -13,7 +13,7 @@
 import { defineHandler } from "nitro";
 
 /** The service, fixed: this handler is not an open proxy. */
-const UPSTREAM = "https://y4y0-cloud-service.michael-hoyt.workers.dev";
+const UPSTREAM = "https://sync.y4y0.com";
 /** The largest request body forwarded (the service caps objects at 4 MiB). */
 const MAX_BODY = 8 * 1024 * 1024;
 /** Request headers not forwarded (fetch sets its own Host and Content-Length). */

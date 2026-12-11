@@ -121,12 +121,12 @@ for i in $(seq 0 "$N"); do
 done
 put "$DEBFILE" "application/octet-stream" "public, max-age=31536000, immutable"
 
-URL="$(npx wrangler r2 bucket dev-url get "$BUCKET" 2>/dev/null | grep -oE 'https://[a-z0-9.-]+\.r2\.dev' | head -1 || true)"
+URL="https://mirror.y4y0.com"
 cat <<EOF
 
 Done. DEFAULT_ROUTES entry (web/src/config.ts):
-  "apt.ladybird.org": "${URL:-https://<bucket>.r2.dev}/$PREFIX",
+  "apt.ladybird.org": "$URL/$PREFIX",
 Rebuild and redeploy the page afterwards:
-  KW_MIRROR=${URL:-https://<bucket>.r2.dev} KW_WISP=wss://y4y0-wisp.michael-hoyt.workers.dev/ NITRO_PRESET=cloudflare-pages pnpm build:web
+  KW_MIRROR=$URL KW_WISP=wss://wisp.y4y0.com/ NITRO_PRESET=cloudflare-pages pnpm build:web
   npx wrangler pages deploy web/dist --project-name y4y0
 EOF

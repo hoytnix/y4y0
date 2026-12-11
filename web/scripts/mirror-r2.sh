@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
 # Mirror a pithings/unkernel GitHub release into the R2 bucket y4y0-mirror
-# at <tag>/<file>, so a page built with KW_MIRROR=<r2 public URL> loads its
-# kernels, GL renderer, Vulkan translator and distro images from R2 with
-# CORS. The upstream mirror (mirror.unkernel.dev) answers only unkernel.dev,
-# localhost, LAN and *.vercel.app, so from https://y4y0.pages.dev its CORS
-# preflight returns 403 and no distro image (read with Range) loads.
+# at <tag>/<file>, so a page built with KW_MIRROR=https://mirror.y4y0.com
+# loads its kernels, GL renderer, Vulkan translator and distro images from
+# R2 with CORS. The upstream mirror (mirror.unkernel.dev) answers only
+# unkernel.dev, localhost, LAN and *.vercel.app, so from https://y4y0.com
+# its CORS preflight returns 403 and no distro image (Range) loads.
 #
 #   web/scripts/mirror-r2.sh [TAG]      (default: v0.3.0-261208-e33fa0c)
 #   BUCKET=y4y0-mirror web/scripts/mirror-r2.sh v0.3.0-261208-e33fa0c
@@ -15,10 +15,10 @@
 # (wrangler fails with code 10042 until it is) and wrangler logged in
 # (`npx wrangler login`). Assets are downloaded to tmp/r2-stage/<tag>/
 # (gitignored), sha256-checked against the GitHub API digests, uploaded
-# with wrangler, and the bucket's public r2.dev URL enabled with the CORS
-# policy in r2-cors.json (next to this script). Probe curls run at the end.
-# Then rebuild and redeploy the page:
-#   KW_MIRROR=<r2 public URL> NITRO_PRESET=cloudflare-pages pnpm build:web
+# with wrangler, and the bucket's CORS policy in r2-cors.json (next to
+# this script) applied; the bucket is public at https://mirror.y4y0.com.
+# Probe curls run at the end. Then rebuild and redeploy the page:
+#   KW_MIRROR=https://mirror.y4y0.com NITRO_PRESET=cloudflare-pages pnpm build:web
 #   npx wrangler pages deploy web/dist --project-name y4y0
 set -euo pipefail
 
@@ -92,9 +92,7 @@ if ! npx wrangler r2 bucket create "$BUCKET" >"$STAGE/create.log" 2>&1; then
 		die "cannot create bucket $BUCKET. If the error is code 10042, enable R2 for the account in the Cloudflare dashboard first (R2, then add a payment method), then re-run."
 	fi
 fi
-npx wrangler r2 bucket dev-url enable "$BUCKET" >/dev/null
-URL="$(npx wrangler r2 bucket dev-url get "$BUCKET" 2>/dev/null | grep -oE 'https://[a-z0-9.-]+\.r2\.dev' | head -1 || true)"
-[ -n "$URL" ] || die "no r2.dev URL for $BUCKET yet (check: npx wrangler r2 bucket dev-url get $BUCKET)"
+URL="https://mirror.y4y0.com"
 echo "  public URL: $URL"
 npx wrangler r2 bucket cors set "$BUCKET" --file "$CORS" --force >/dev/null
 echo "  CORS set from web/scripts/r2-cors.json"
@@ -108,13 +106,13 @@ for i in $(seq 0 $((N - 1))); do
 		--cache-control="public, max-age=31536000, immutable" --remote >/dev/null
 done
 
-echo "== probes (origin https://y4y0.pages.dev) =="
+echo "== probes (origin https://y4y0.com) =="
 echo "-- preflight OPTIONS $URL/$TAG/alpine.erofs"
 curl -sS -i -m 30 -X OPTIONS "$URL/$TAG/alpine.erofs" \
-	-H "Origin: https://y4y0.pages.dev" -H "Access-Control-Request-Method: GET" \
+	-H "Origin: https://y4y0.com" -H "Access-Control-Request-Method: GET" \
 	-H "Access-Control-Request-Headers: range" | grep -iE '^HTTP/|access-control-(allow-)?(origin|methods|headers)' || true
 echo "-- Range GET $URL/$TAG/alpine.erofs (bytes 0-1023)"
-curl -sS -D - -o /dev/null -m 30 -H "Origin: https://y4y0.pages.dev" -H "Range: bytes=0-1023" \
+curl -sS -D - -o /dev/null -m 30 -H "Origin: https://y4y0.com" -H "Range: bytes=0-1023" \
 	"$URL/$TAG/alpine.erofs" | grep -iE '^HTTP/|access-control-allow-origin|content-range|accept-ranges|content-length|etag' || true
 
 cat <<EOF

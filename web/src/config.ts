@@ -264,7 +264,7 @@ export const DEFAULT_ROUTES: Readonly<Record<string, string>> = Object.freeze({
 	// first where the name resolves to a routed address (guest/base/rootfs/usr/lib/kw/shim).
 	// And /ppa/OWNER/PPA/ubuntu and /ports/ubuntu-ports (Launchpad's and ports.ubuntu.com's dists
 	// and pool, arm64 and all), which VLC's script asks first likewise (apps/media/vlc.ts).
-	// y4y0-cloud-service.michael-hoyt.workers.dev is the y4y0 Cloud service
+	// sync.y4y0.com is the y4y0 Cloud service
 	// (the guest y4y0-cloud client's --login/--sync/--restore): a Cloudflare
 	// Worker, unreachable from the Wisp Worker, and with no CORS headers, so
 	// the page cannot fetch it cross-origin either. Its base is this origin's
@@ -275,8 +275,8 @@ export const DEFAULT_ROUTES: Readonly<Record<string, string>> = Object.freeze({
 	// The guest-to-page leg never leaves the user's browser and guest; the
 	// page-to-service leg is HTTPS; sync bodies stay the client's ciphertext.
 	"mirror.unkernel.dev": "https://mirror.unkernel.dev",
-	"apt.ladybird.org": "https://pub-2e3c567ca2404ba3a7bfbca895ad1b7d.r2.dev/ladybird",
-	"y4y0-cloud-service.michael-hoyt.workers.dev": "/cloud-service",
+	"apt.ladybird.org": "https://mirror.y4y0.com/ladybird",
+	"sync.y4y0.com": "/cloud-service",
 });
 
 /** The project's source, linked from About and the boot notes. */
