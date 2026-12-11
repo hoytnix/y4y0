@@ -271,6 +271,12 @@ export default defineConfig({
 				// The images on the Node server (the dev server answers them in
 				// kernelPlugin() before Nitro sees them; Vercel's CDN serves them).
 				{ route: "/distros/**", handler: "./server/distros.ts" },
+				// The y4y0 Cloud service for a guest client (config.ts
+				// DEFAULT_ROUTES): net-fetch.ts answers the guest's plain-HTTP
+				// requests to its host with a same-origin fetch of /cloud-service/**,
+				// and this handler forwards them over HTTPS to the service
+				// (server/cloud.ts).
+				{ route: "/cloud-service/**", handler: "./server/cloud.ts" },
 			],
 			hooks: {
 				compiled(n) { output = { dir: n.options.output.dir, publicDir: n.options.output.publicDir, preset: n.options.preset }; },

@@ -27,6 +27,24 @@ export const DEFAULT_WISP_SERVERS: readonly string[] = Object.freeze(__KW_WISP__
 type Routes = Record<string, string> | null;
 
 /**
+ * A route base on this origin (`/cloud-service`, config.ts DEFAULT_ROUTES)
+ * as an absolute URL: fetchRoutes()' string routes fetch it verbatim,
+ * including from the kernel worker (whose own base URL is not the page's),
+ * where a relative fetch would have nothing to resolve against.
+ */
+function resolveRoutes(routes: Routes): Routes {
+	if (!routes || typeof location === "undefined") return routes;
+	const origin = location.origin;
+	if (!origin || origin === "null") return routes;
+	let out: Record<string, string> | null = null;
+	for (const [name, base] of Object.entries(routes)) {
+		if (!base.startsWith("/")) continue;
+		(out ??= { ...routes })[name] = origin + base;
+	}
+	return out ?? routes;
+}
+
+/**
  * The page's network: a NetStack whose backend is the fastest of the Wisp
  * servers (default: DEFAULT_WISP_SERVERS), or none when `enabled` is
  * false (config.ts: `?net=0`, `?wisp=0`; `?wisp=URL[,URL...]` sets `servers`;
@@ -34,8 +52,9 @@ type Routes = Record<string, string> | null;
  */
 export function browserNet(opts: { enabled: boolean; servers: string[] | null; routes: Routes; log?: (m: string) => void }): NetStack | undefined {
 	if (!opts.enabled) return undefined;
+	const routes = resolveRoutes(opts.routes);
 	const wisp = wispBackend(opts.servers ?? [...DEFAULT_WISP_SERVERS], { log: opts.log });
-	const backend = opts.routes && Object.keys(opts.routes).length ? fetchRoutes(wisp, opts.routes, { log: opts.log }) : wisp;
+	const backend = routes && Object.keys(routes).length ? fetchRoutes(wisp, routes, { log: opts.log }) : wisp;
 	return new NetStack({ backend, log: opts.log });
 }
 
@@ -46,5 +65,6 @@ export function browserNet(opts: { enabled: boolean; servers: string[] | null; r
  */
 export function browserNetSpec(opts: { enabled: boolean; servers: string[] | null; routes: Routes; tailscale?: TailscaleSpec }): NetSpec | undefined {
 	if (!opts.enabled) return undefined;
-	return { kind: "net", backend: { kind: "wisp", servers: opts.servers ?? [...DEFAULT_WISP_SERVERS], routes: opts.routes ?? undefined }, ...(opts.tailscale ? { tailscale: opts.tailscale } : {}) };
+	const routes = resolveRoutes(opts.routes);
+	return { kind: "net", backend: { kind: "wisp", servers: opts.servers ?? [...DEFAULT_WISP_SERVERS], routes: routes ?? undefined }, ...(opts.tailscale ? { tailscale: opts.tailscale } : {}) };
 }

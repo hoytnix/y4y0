@@ -110,6 +110,7 @@ which `vite.config.ts` defines: the Linux release read from the committed
 kernel's banner, the kernel's release tag and the page's commit (empty
 where git is missing or the clone is too shallow). `web/public/vm-sw.js` is the page's
 service worker (the preview's relay), `web/public/vm-ws.js` the preview's WebSocket shim, `web/server/vm.ts` the preview's server fallback,
+`web/server/cloud.ts` the `/cloud-service/**` proxy to the y4y0 Cloud service (below),
 `web/server/distros.ts` the built Node server's `/distros/` handler and
 `web/server/range.ts` the Range logic it shares with the dev server,
 `web/scripts/kernel.ts` what the page runs (below).
@@ -654,7 +655,14 @@ deploying the page needs no kernel toolchain.
   Wisp by default. Ladybird's host routes to the R2 bucket's `ladybird/`
   copy instead (`web/scripts/mirror-ladybird.sh`): the origin is behind
   Cloudflare, unreachable from the Worker, and the upstream mirror
-  answers 403 for it. A `ws://`
+  answers 403 for it. The y4y0 Cloud service host
+  (`y4y0-cloud-service.michael-hoyt.workers.dev`, the guest `y4y0-cloud`
+  client's service) routes to this origin's `/cloud-service`
+  (`server/cloud.ts`, registered in `vite.config.ts`): the service is a
+  Cloudflare Worker the Wisp Worker cannot reach and sends no CORS
+  headers, so the page server forwards the guest client's plain-HTTP
+  requests over HTTPS to it (the client uses the plain-HTTP routed name
+  only for its built-in default inside a guest). A `ws://`
   server is blocked as mixed content on an `https://` page.
 - Tailscale (`?tailscale=1`, off by default; Settings, Network;
   `tailscale.ts`, described at its top): the network becomes a spec with
