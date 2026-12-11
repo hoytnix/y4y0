@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
 // NetStack backend wrapper that answers plain-HTTP connections to chosen
 // host names with the host's fetch() instead of the inner backend: a
-// minimal HTTP/1.1 server per connection (GET and HEAD, keep-alive with
-// pipelining, answered strictly in order). A string route fetches up to
-// PREFETCH pipelined requests at once. Everything else goes to the inner
-// backend.
+// minimal HTTP/1.1 server per connection (GET, HEAD, POST, PUT, DELETE
+// and PATCH, with a Content-Length or chunked body buffered whole up to
+// MAX_BODY, keep-alive with pipelining, answered strictly in order; a
+// request is fetched only once its body is complete). A string route
+// fetches up to PREFETCH pipelined requests at once. Everything else
+// goes to the inner backend. Bodies and headers are never logged (a
+// routed API's sign-in password and token travel in them).
 //
 //   fetchRoutes(inner, { "example.org": "https://cors.example/base" })
 //
@@ -17,8 +20,10 @@
 // UDP to anything else goes to the inner backend's udp(), if it has one.
 //
 // A string route rewrites the URL's prefix (http://HOST/path?q becomes
-// BASE/path?q) and forwards only the headers in FORWARD_HEADERS; a
-// function route gets a Request with the guest's headers.
+// BASE/path?q) and forwards the guest's headers except the hop-by-hop
+// ones in HOP_HEADERS (fetch sets its own Host and Content-Length); a
+// function route gets a Request with the same headers and the body. A
+// GET or HEAD body is consumed but not forwarded (fetch forbids it).
 
 import type { NetBackend, NetConnection, NetConnectionEvents, NetDatagramEvents, NetDatagramSocket } from "./net.ts";
 
@@ -34,16 +39,18 @@ export interface FetchRoutesBackend extends NetBackend {
 	close(): void;
 }
 
-/** Request headers a string route forwards (in a browser the target's CORS must allow them). */
-const FORWARD_HEADERS = ["range", "if-range", "if-modified-since", "if-none-match"];
 /** Response headers copied into the answer (besides the length and framing). */
 const COPY_HEADERS = ["Content-Range", "ETag", "Last-Modified", "Accept-Ranges", "Content-Type"];
-/** Guest headers not passed to a function route. */
+/** Guest headers not forwarded: hop-by-hop, plus Host and Content-Length, which fetch sets itself. */
 const HOP_HEADERS = new Set(["host", "connection", "keep-alive", "transfer-encoding", "content-length", "upgrade", "proxy-connection", "te"]);
+/** Methods a routed connection serves; others answer 405. */
+const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "DELETE", "PATCH"]);
 
 const ROUTE_BASE = (198 << 24 | 51 << 16 | 100 << 8) >>> 0;
 const MAX_ROUTES = 254;
 const MAX_HEAD = 16 * 1024;
+/** The largest request body buffered whole (a routed API's objects are a few MiB); larger answers 413. */
+const MAX_BODY = 32 * 1024 * 1024;
 /**
  * Pipelined requests of a string route fetched at once, the one being
  * answered included: the later ones wait for their fetch's answer while
@@ -53,13 +60,31 @@ const MAX_HEAD = 16 * 1024;
  */
 const PREFETCH = 4;
 const REASONS: Record<number, string> = {
-	200: "OK", 204: "No Content", 206: "Partial Content", 301: "Moved Permanently", 302: "Found", 304: "Not Modified",
-	400: "Bad Request", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed", 416: "Range Not Satisfiable",
+	200: "OK", 201: "Created", 204: "No Content", 206: "Partial Content", 301: "Moved Permanently", 302: "Found", 304: "Not Modified",
+	400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed", 409: "Conflict",
+	413: "Content Too Large", 416: "Range Not Satisfiable",
 	431: "Request Header Fields Too Large", 500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable",
 };
 
 const enc = new TextEncoder();
-const latin1 = new TextDecoder("latin1");
+/**
+ * Bytes to a string, one char per byte (0-255), and back with
+ * latin1Bytes(): the parser's buffer is a string. TextDecoder("latin1")
+ * must not be used for this: the encoding standard maps that label to
+ * windows-1252, whose 0x80-0x9F bytes decode to other code points and
+ * would corrupt a binary body (heads are ASCII, which is why only
+ * bodies noticed).
+ */
+const latin1String = (u8: Uint8Array): string => {
+	let s = "";
+	for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode(...u8.subarray(i, i + 32768));
+	return s;
+};
+const latin1Bytes = (s: string): Uint8Array<ArrayBuffer> => {
+	const out = new Uint8Array(s.length);
+	for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 255;
+	return out;
+};
 const ipStr = (ip: number) => `${ip >>> 24}.${(ip >>> 16) & 255}.${(ip >>> 8) & 255}.${ip & 255}`;
 const normName = (s: string) => s.toLowerCase().replace(/\.$/, "");
 
@@ -71,6 +96,12 @@ interface Req {
 	close: boolean;
 	/** Answer this status without fetching (a bad request). */
 	status?: number;
+	/** Its body, once complete (queued requests only; a GET/HEAD body is consumed but never forwarded). */
+	body?: Uint8Array<ArrayBuffer>;
+	/** How its body is framed, from its head (while the parser collects it). */
+	mode?: "length" | "chunked";
+	/** Its Content-Length (mode "length" only). */
+	length?: number;
 	/** Its fetch, once started (prefetch), and what aborts it. */
 	pending?: Promise<Response>;
 	ctl?: AbortController;
@@ -97,12 +128,22 @@ function parseHead(head: string): Req {
 	const get = (n: string) => headers.find(([k]) => k === n)?.[1];
 	const conn = get("connection") ?? "";
 	const close = version === "HTTP/1.0" ? !/keep-alive/i.test(conn) : /\bclose\b/i.test(conn);
-	if (method !== "GET" && method !== "HEAD") return bad(405);
-	if (get("transfer-encoding") || Number(get("content-length") ?? 0) > 0) return bad(400);
+	if (!METHODS.has(method)) return bad(405);
+	// The body framing, if any (serve()'s parser collects it): a chunked
+	// transfer coding wins over Content-Length, as in HTTP.
+	let mode: Req["mode"], length = 0;
+	const te = (get("transfer-encoding") ?? "").toLowerCase().split(",").map((s) => s.trim());
+	if (te.includes("chunked")) mode = "chunked";
+	else if (te.some(Boolean)) return bad(400);
+	else if (get("content-length") !== undefined) {
+		length = Number(get("content-length"));
+		if (!Number.isInteger(length) || length < 0) return bad(400);
+		if (length > 0) mode = "length";
+	}
 	// Absolute form (a proxy request): keep the path.
 	const path = /^https?:\/\//i.test(target) ? target.replace(/^https?:\/\/[^/]*/i, "") || "/" : target;
 	if (!path.startsWith("/")) return bad(400);
-	return { method, path, headers, close };
+	return { method, path, headers, close, mode, length };
 }
 
 /**
@@ -124,18 +165,26 @@ export function fetchRoutes(inner: NetBackend | undefined, routes: Record<string
 	const innerPing = inner?.ping?.bind(inner);
 
 	async function fetchFor(host: string, route: FetchRoute, req: Req, signal: AbortSignal): Promise<Response> {
+		const headers = new Headers();
+		for (const [k, v] of req.headers) if (!HOP_HEADERS.has(k)) headers.append(k, v);
+		// fetch forbids a GET/HEAD body; the parser consumed it, here it is dropped.
+		const body = req.body?.length && req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined;
 		if (typeof route !== "string") {
-			const headers = new Headers();
-			for (const [k, v] of req.headers) if (!HOP_HEADERS.has(k)) headers.append(k, v);
-			return route(new Request(`http://${host}${req.path}`, { method: req.method, headers, signal }));
+			return route(new Request(`http://${host}${req.path}`, { method: req.method, headers, signal, ...(body ? { body } : {}) }));
 		}
-		const headers: [string, string][] = req.headers.filter(([k]) => FORWARD_HEADERS.includes(k));
-		return fetch(route.replace(/\/+$/, "") + req.path, { method: req.method, headers, signal });
+		return fetch(route.replace(/\/+$/, "") + req.path, { method: req.method, headers, signal, ...(body ? { body } : {}) });
 	}
 
 	function serve(host: string, route: FetchRoute, ev: NetConnectionEvents): NetConnection {
 		let text = "";                  // unparsed request bytes (latin1)
 		const queue: Req[] = [];
+		// The request whose head is parsed and whose body is being collected
+		// (null between requests): its latin1 body parts and, for chunked,
+		// the chunk sub-state ("size" | "data" | "trailer", bytes left in
+		// the current chunk).
+		let cur: Req | null = null;
+		let bodyParts: string[] = [], bodyLeft = 0, bodyTotal = 0;
+		let cstage: "size" | "data" | "trailer" = "size", cleft = 0;
 		let guestEnded = false, closing = false, dead = false, running = false, scheduled = false;
 		let paused = false, wake: (() => void) | null = null;
 		let ctl: AbortController | null = null;
@@ -159,20 +208,103 @@ export function fetchRoutes(inner: NetBackend | undefined, routes: Record<string
 		conns.add(abortAll);
 		queueMicrotask(() => { if (!dead) ev.onConnect(); });
 
+		/** Queue the collected request (its body complete) and clear the collector. */
+		function finishBody(): void {
+			if (!cur) return;
+			if (bodyTotal) cur.body = latin1Bytes(bodyParts.join(""));
+			queue.push(cur);
+			cur = null;
+			bodyParts = [];
+			bodyLeft = bodyTotal = 0;
+		}
+
+		/** Queue a closing error answer for the collected request and stop parsing. */
+		function failBody(status: number): void {
+			queue.push({ ...(cur ?? { method: "GET", path: "/", headers: [] }), close: true, status });
+			cur = null;
+			bodyParts = [];
+			bodyLeft = bodyTotal = 0;
+			closing = true;
+			text = "";
+		}
+
 		function parse(): void {
-			while (!closing) {
-				text = text.replace(/^(\r\n)+/, "");
-				const i = text.indexOf("\r\n\r\n");
-				if (i < 0) {
-					if (text.length > MAX_HEAD) { queue.push({ method: "GET", path: "/", headers: [], close: true, status: 431 }); closing = true; }
-					break;
+			// `closing` (a request asked for close) stops further requests,
+			// not the body of the one being collected.
+			while (!dead) {
+				if (!cur) {
+					if (closing) { text = ""; break; }
+					text = text.replace(/^(\r\n)+/, "");
+					const i = text.indexOf("\r\n\r\n");
+					if (i < 0) {
+						if (text.length > MAX_HEAD) { queue.push({ method: "GET", path: "/", headers: [], close: true, status: 431 }); closing = true; }
+						break;
+					}
+					const req = parseHead(text.slice(0, i));
+					text = text.slice(i + 4);
+					if (req.close) closing = true;
+					if (req.status || !req.mode) {
+						queue.push(req);
+						if (closing) text = "";
+						continue;
+					}
+					if (req.mode === "length" && req.length! > MAX_BODY) {
+						queue.push({ ...req, close: true, status: 413 });
+						closing = true;
+						text = "";
+						continue;
+					}
+					cur = req;
+					bodyParts = [];
+					bodyLeft = req.mode === "length" ? req.length! : 0;
+					bodyTotal = 0;
+					cstage = "size";
+					cleft = 0;
+					continue;
 				}
-				const req = parseHead(text.slice(0, i));
-				text = text.slice(i + 4);
-				queue.push(req);
-				if (req.close) closing = true;
+				if (cur.mode === "length") {
+					const take = Math.min(bodyLeft, text.length);
+					if (take) { bodyParts.push(text.slice(0, take)); text = text.slice(take); bodyLeft -= take; bodyTotal += take; }
+					if (bodyLeft > 0) break;
+					finishBody();
+					if (closing) text = "";
+					continue;
+				}
+				// Chunked: a size line, that many bytes and a CRLF, then
+				// trailer lines to an empty one.
+				if (cstage === "size") {
+					const e = text.indexOf("\r\n");
+					if (e < 0) {
+						if (text.length > MAX_HEAD) failBody(431);
+						break;
+					}
+					const size = Number.parseInt(text.slice(0, e).split(";")[0]!.trim(), 16);
+					text = text.slice(e + 2);
+					if (!Number.isInteger(size) || size < 0) { failBody(400); break; }
+					if (bodyTotal + size > MAX_BODY) { failBody(413); break; }
+					if (size === 0) cstage = "trailer";
+					else { cleft = size; cstage = "data"; }
+					continue;
+				}
+				if (cstage === "data") {
+					const take = Math.min(cleft, text.length);
+					if (take) { bodyParts.push(text.slice(0, take)); text = text.slice(take); cleft -= take; bodyTotal += take; }
+					if (cleft > 0) break;
+					if (text.length < 2) break; // the chunk's trailing CRLF
+					text = text.slice(2);
+					cstage = "size";
+					continue;
+				}
+				const e = text.indexOf("\r\n");
+				if (e < 0) break;
+				const line = text.slice(0, e);
+				text = text.slice(e + 2);
+				if (!line) {
+					finishBody();
+					if (closing) text = "";
+				}
 			}
-			if (closing) text = "";
+			if (closing && !cur) text = "";
 		}
 
 		/** Starts a queued fetch ahead of the response being sent. */
@@ -273,8 +405,9 @@ export function fetchRoutes(inner: NetBackend | undefined, routes: Record<string
 
 		return {
 			write(u8) {
-				if (dead || closing) return;
-				text += latin1.decode(u8);
+				// After a close request only its own body is still read.
+				if (dead || (closing && !cur)) return;
+				text += latin1String(u8);
 				parse();
 				if (running) prefetch();
 				schedule();
@@ -282,6 +415,11 @@ export function fetchRoutes(inner: NetBackend | undefined, routes: Record<string
 			end() {
 				if (dead) return;
 				guestEnded = true;
+				// A half-sent body at end of stream is not a request.
+				cur = null;
+				bodyParts = [];
+				bodyLeft = bodyTotal = 0;
+				text = "";
 				schedule();
 			},
 			destroy() { if (!dead) kill(); },

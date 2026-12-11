@@ -2353,20 +2353,28 @@ parts that are easy to get wrong.
   direction only.
 - `fetchRoutes(inner, routes)` (`net-fetch.ts`) wraps a backend: the host
   names in `routes` resolve to reserved addresses in 198.51.100.0/24, and
-  port 80 on them is a minimal HTTP/1.1 server (GET and HEAD, keep-alive,
-  pipelined requests answered in order) that answers with `fetch()`: a
+  port 80 on them is a minimal HTTP/1.1 server (GET, HEAD, POST, PUT, DELETE
+  and PATCH, a Content-Length or chunked body buffered whole to 32 MiB,
+  keep-alive, pipelined requests answered in order; a request is fetched
+  once its body is complete) that answers with `fetch()`: a
   string route rewrites the prefix (`http://HOST/p` to `BASE/p`) and
-  forwards only Range, If-Range, If-Modified-Since and If-None-Match, a
-  function route gets a `Request`. Other ports on those addresses (https)
+  forwards the guest's headers except the hop-by-hop ones (and Host and
+  Content-Length, which fetch sets), a
+  function route gets a `Request` with them and the body (a GET or HEAD
+  body is consumed, never forwarded). Bodies and headers are never
+  logged. Other ports on those addresses (https)
   go to `inner` by the route's name (refused without an `inner`), UDP to
   them is refused, and everything else goes to `inner` (`udp` only when
-  `inner` has it). In a browser the target's CORS must allow those
-  four headers, and one that
+  `inner` has it). In a browser a cross-origin target's CORS must allow
+  the forwarded headers, and one that
   compresses must expose Content-Encoding (the answer is then chunked;
   unseen, the decoded body goes out with the encoded length). The wisp spec
-  takes the string form as `routes` (`buildNet()`). The page routes
-  `deb.debian.org` to a CORS mirror (`web/src/config.ts` DEFAULT_ROUTES,
-  `?routes=0` turns it off).
+  takes the string form as `routes` (`buildNet()`). The page routes its
+  `DEFAULT_ROUTES` hosts (`web/src/config.ts`: `mirror.unkernel.dev`,
+  `apt.ladybird.org`, and the y4y0 Cloud service host through this
+  origin's `/cloud-service` proxy, `web/server/cloud.ts`, for a service
+  with no CORS headers on a Cloudflare Worker the Wisp server cannot
+  reach; `?routes=0` turns the routes off).
 - `policyBackend(inner, policy, opts)` (`net-policy.ts`) wraps a backend
   and asks `policy` (`{ transport, host, port, dnsName, protocol, name }`,
   sync or a Promise) before each TCP connection and UDP flow reaches

@@ -349,6 +349,155 @@ test("fetchRoutes: closing the backend from a function route aborts its request"
 	assert.equal(signal?.aborted, true);
 });
 
+/** One routed connection: write the request bytes, collect the latin1 answer text until close. */
+async function routedExchange(fr: ReturnType<typeof fetchRoutes>, ip: string, bytes: Uint8Array): Promise<string> {
+	let got = "";
+	const dec = new TextDecoder("latin1");
+	const closed = new Promise<Error | null>((res) => {
+		const c = fr.connect({ host: ip, port: 80 }, {
+			onConnect() {}, onEnd() {}, onDrain() {}, onClose: res,
+			onData: (u8) => { got += dec.decode(u8); },
+		});
+		c.write(bytes);
+	});
+	assert.equal(await closed, null);
+	return got;
+}
+
+const headOf = (s: string): string => s.slice(0, s.indexOf("\r\n\r\n"));
+const bodyOf = (s: string): string => s.slice(s.indexOf("\r\n\r\n") + 4);
+
+test("fetchRoutes: a routed POST carries its body and headers, and the answer keeps its status", async () => {
+	const realFetch = globalThis.fetch;
+	const seen: { url: string; method?: string; auth: string | null; type: string | null; host: string | null; body: string } = { url: "", auth: null, type: null, host: null, body: "" };
+	globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+		seen.url = String(url);
+		seen.method = init?.method;
+		const h = new Headers(init?.headers);
+		seen.auth = h.get("authorization");
+		seen.type = h.get("content-type");
+		seen.host = h.get("host");
+		seen.body = init?.body ? new TextDecoder().decode(init.body as Uint8Array) : "";
+		const text = `{"token":"t1"}`;
+		return new Response(text, { status: 201, headers: { "content-type": "application/json", "content-length": String(text.length) } });
+	}) as typeof fetch;
+	try {
+		const fr = fetchRoutes(undefined, { "svc.test": "https://svc.example/base" });
+		const [ip] = await fr.lookup("svc.test");
+		const payload = `{"username":"alice","password":"secret"}`;
+		const got = await routedExchange(fr, ip!, new TextEncoder().encode(
+			`POST /auth/login HTTP/1.1\r\nHost: svc.test\r\nAuthorization: Bearer tok\r\nContent-Type: application/json\r\n` +
+			`Content-Length: ${payload.length}\r\nConnection: close\r\n\r\n${payload}`,
+		));
+		assert.equal(seen.url, "https://svc.example/base/auth/login");
+		assert.equal(seen.method, "POST");
+		assert.equal(seen.auth, "Bearer tok");
+		assert.equal(seen.type, "application/json");
+		assert.equal(seen.host, null, "the guest Host is not forwarded (fetch sets its own)");
+		assert.equal(seen.body, payload);
+		assert.match(headOf(got), /^HTTP\/1\.1 201 /);
+		assert.match(headOf(got), /Content-Type: application\/json/);
+		assert.equal(bodyOf(got), `{"token":"t1"}`);
+	} finally {
+		globalThis.fetch = realFetch;
+	}
+});
+
+test("fetchRoutes: a routed PUT carries binary bytes exactly, over split writes", async () => {
+	const realFetch = globalThis.fetch;
+	let echoed: Uint8Array<ArrayBuffer> | undefined, seenMethod: string | undefined;
+	globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+		seenMethod = init?.method;
+		echoed = init?.body as Uint8Array<ArrayBuffer>;
+		return new Response(echoed, { status: 200, headers: { "content-length": String(echoed!.length) } });
+	}) as typeof fetch;
+	try {
+		const fr = fetchRoutes(undefined, { "svc.test": "https://svc.example/" });
+		const [ip] = await fr.lookup("svc.test");
+		// 128-159 included: a windows-1252 decode (TextDecoder "latin1") would mangle exactly those.
+		const bytes = Uint8Array.from([0, 1, 2, 13, 10, 128, 129, 159, 157, 255, 254, 13, 10, 0, 65]);
+		let got = "";
+		const closed = new Promise<Error | null>((res) => {
+			const c = fr.connect({ host: ip!, port: 80 }, {
+				onConnect() {}, onEnd() {}, onDrain() {}, onClose: res,
+				// Manual latin1 (TextDecoder's "latin1" is windows-1252 and would mangle 128-159).
+				onData: (u8) => { got += String.fromCharCode(...u8); },
+			});
+			const head = new TextEncoder().encode(
+				`PUT /objects/files/ab/0 HTTP/1.1\r\nHost: svc.test\r\nContent-Type: application/octet-stream\r\nContent-Length: ${bytes.length}\r\nConnection: close\r\n\r\n`,
+			);
+			c.write(head);
+			c.write(bytes.subarray(0, 4)); // the body, split across writes
+			c.write(bytes.subarray(4));
+		});
+		assert.equal(await closed, null);
+		assert.equal(seenMethod, "PUT");
+		assert.deepEqual(echoed, bytes);
+		assert.deepEqual(Uint8Array.from(bodyOf(got), (ch) => ch.charCodeAt(0)), bytes, "the guest got the same bytes back");
+	} finally {
+		globalThis.fetch = realFetch;
+	}
+});
+
+test("fetchRoutes: a chunked routed body is decoded (extensions and trailers ignored)", async () => {
+	const realFetch = globalThis.fetch;
+	let seenBody = "";
+	globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+		seenBody = init?.body ? new TextDecoder().decode(init.body as Uint8Array) : "";
+		return new Response("ok", { status: 200, headers: { "content-length": "2" } });
+	}) as typeof fetch;
+	try {
+		const fr = fetchRoutes(undefined, { "svc.test": "https://svc.example/" });
+		const [ip] = await fr.lookup("svc.test");
+		const got = await routedExchange(fr, ip!, new TextEncoder().encode(
+			"POST /x HTTP/1.1\r\nHost: svc.test\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n" +
+			"5;ext=1\r\nhello\r\n6\r\n world\r\n0\r\nX-Trailer: 1\r\n\r\n",
+		));
+		assert.equal(seenBody, "hello world");
+		assert.match(headOf(got), /^HTTP\/1\.1 200 /);
+	} finally {
+		globalThis.fetch = realFetch;
+	}
+});
+
+test("fetchRoutes: a function route gets the body and headers; DELETE works", async () => {
+	const fr = fetchRoutes(undefined, {
+		"svc.test": async (req) => {
+			const text = await req.text();
+			const body = JSON.stringify({ method: req.method, auth: req.headers.get("authorization"), text });
+			return new Response(body, {
+				status: 200, headers: { "content-type": "application/json", "content-length": String(body.length) },
+			});
+		},
+	});
+	const [ip] = await fr.lookup("svc.test");
+	const got = await routedExchange(fr, ip!, new TextEncoder().encode(
+		"DELETE /objects/k HTTP/1.1\r\nHost: svc.test\r\nAuthorization: Bearer tok\r\nConnection: close\r\n\r\n",
+	));
+	assert.deepEqual(JSON.parse(bodyOf(got)), { method: "DELETE", auth: "Bearer tok", text: "" });
+});
+
+test("fetchRoutes: an oversized body answers 413 without fetching, an unknown method 405", async () => {
+	const realFetch = globalThis.fetch;
+	let fetches = 0;
+	globalThis.fetch = (async () => { fetches++; return new Response("ok"); }) as typeof fetch;
+	try {
+		const fr = fetchRoutes(undefined, { "svc.test": "https://svc.example/" });
+		const [ip] = await fr.lookup("svc.test");
+		const big = await routedExchange(fr, ip!, new TextEncoder().encode(
+			"PUT /big HTTP/1.1\r\nHost: svc.test\r\nContent-Length: 33554433\r\nConnection: close\r\n\r\n",
+		));
+		assert.match(headOf(big), /^HTTP\/1\.1 413 /);
+		const odd = await routedExchange(fr, ip!, new TextEncoder().encode(
+			"FOO /x HTTP/1.1\r\nHost: svc.test\r\nConnection: close\r\n\r\n",
+		));
+		assert.match(headOf(odd), /^HTTP\/1\.1 405 /);
+		assert.equal(fetches, 0);
+	} finally {
+		globalThis.fetch = realFetch;
+	}
+});
+
 test("UDP flows that fail the same way are logged once", () => {
 	const logs: string[] = [];
 	const backend: Partial<NetBackend> = { udp(_a, ev) { ev.onClose(new Error("down")); return { send() {}, close() {} }; } };
