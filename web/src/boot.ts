@@ -48,6 +48,7 @@ import { APPLE, CHORD, keyFor, PREFIX } from "./keys.ts";
 import { dropLegacyScope } from "./sw.ts";
 import { clearResumeRequest, setResumeRequest, takeResumeRequest } from "./ui.ts";
 import { createTerminals, ctrlCInterrupts, pasteText, setTermFont, termText, TERM_OPTIONS } from "./wterms.ts";
+import { initSettingsGuestSync, syncSettingsWithGuest } from "./settings-guest.ts";
 import { attachWayland, waylandApi } from "./wayland.ts";
 import { attachTailscale, onTailscaleEvent, tailscaleCheck, tailscaleSpec } from "./tailscale.ts";
 import { attachSerial } from "./serial.ts";
@@ -1509,7 +1510,15 @@ export function start(): void {
 			const st = distroStats();
 			const reads = st ? `; ${st.requests} range requests, ${fmtMiB(st.bytes)} of the image read so far` : "";
 			ui.hostLog(`[host] base: name=${kv.name ?? ""} image=${kv.image ?? ""} upper=${kv.upper ?? ""} why=${kv.why ?? ""}${reads}`);
+			// The settings' travelling copy (settings-guest.ts): mirror every
+			// later save into the guest, adopt the guest file's settings where
+			// they differ (a y4y0-cloud restore in the guest), then push the
+			// saved ones back so the next sync carries them. Never a boot failure.
+			initSettingsGuestSync(() => KW.vm as KernelHandle | undefined, (m) => ui.hostLog(m));
 			if (kv.upper === "none") return; // the base shell: watchUser() said why
+			void syncSettingsWithGuest(vm)
+				.then((adopted) => { if (adopted) ui.hostLog("[host] page settings adopted from the guest settings file (applies from the next load)"); })
+				.catch((e) => ui.hostLog(`[host] settings guest sync: ${(e as Error)?.message ?? e}`));
 			if (kv.image) ui.distroBooted(kv.image);
 			if (distro) ui.check("distro", "Distro", cfg.distroWhy ? "warn" : "pass", kv.image || distro.name,
 				`${cfg.distroWhy ? `${cfg.distroWhy}; ` : ""}${distro.url}${vm.distro ? `: ${vm.distro.fs}, ${fmtMiB(vm.distro.size)}` : ""}; read-only /dev/wda${reads}`);

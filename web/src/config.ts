@@ -325,10 +325,33 @@ export const SETTING_NAMES: readonly string[] = ["mem", "swap", "append", "net",
 /** The saved settings ({} where there are none or localStorage refuses). */
 export function loadSettings(): Record<string, string> {
 	try {
-		const v: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
+		return parseSettingsJson(localStorage.getItem(SETTINGS_KEY) ?? "{}") ?? {};
+	} catch {
+		return {};
+	}
+}
+
+/** A settings JSON text (the guest settings file's contents) as the settings
+ *  it carries: known names with string values only, or null where the text
+ *  is not a JSON object. */
+export function parseSettingsJson(text: string): Record<string, string> | null {
+	try {
+		const v: unknown = JSON.parse(text);
 		if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([k, x]) => SETTING_NAMES.includes(k) && typeof x === "string"));
 	} catch {}
-	return {};
+	return null;
+}
+
+/** The settings as saveSettings keeps them (known names except net). */
+export function keptSettings(s: Record<string, string>): Record<string, string> {
+	return Object.fromEntries(Object.entries(s).filter(([k]) => SETTING_NAMES.includes(k) && k !== "net"));
+}
+
+/** Runs after every successful saveSettings (settings-guest.ts mirrors the
+ *  saved JSON into the guest for y4y0-cloud sync); null to clear. */
+let settingsSavedHook: ((json: string) => void) | null = null;
+export function onSettingsSaved(fn: ((json: string) => void) | null): void {
+	settingsSavedHook = fn;
 }
 
 /** Saves the settings for the next load (none: removes the key); false where localStorage refuses. */
@@ -336,6 +359,21 @@ export function saveSettings(s: Record<string, string>): boolean {
 	const keep = Object.entries(s).filter(([k]) => SETTING_NAMES.includes(k) && k !== "net");
 	try {
 		if (keep.length) localStorage.setItem(SETTINGS_KEY, JSON.stringify(Object.fromEntries(keep)));
+		else localStorage.removeItem(SETTINGS_KEY);
+	} catch {
+		return false;
+	}
+	settingsSavedHook?.(keep.length ? JSON.stringify(Object.fromEntries(keep)) : "");
+	return true;
+}
+
+/** Replaces the saved settings with `s` (the guest settings file's, adopted
+ *  at boot) without firing the saved hook: true where they changed. */
+export function adoptSettings(s: Record<string, string>): boolean {
+	const keep = keptSettings(s);
+	if (JSON.stringify(keep) === JSON.stringify(keptSettings(loadSettings()))) return false;
+	try {
+		if (Object.keys(keep).length) localStorage.setItem(SETTINGS_KEY, JSON.stringify(keep));
 		else localStorage.removeItem(SETTINGS_KEY);
 		return true;
 	} catch {
