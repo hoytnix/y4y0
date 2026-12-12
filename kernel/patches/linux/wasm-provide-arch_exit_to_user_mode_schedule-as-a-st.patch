@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Michael Hoyt <economyofdreams@gmail.com>
+Date: Sat, 12 Dec 2026 10:59:17 -0500
+Subject: [PATCH] wasm: provide arch_exit_to_user_mode_schedule as a static
+ inline
+
+The macro rename onto the extern kw_exit_to_user_schedule() made the
+generic header's static declaration follow a non-static one, which
+clang 23 rejects. Define the static inline hook directly, as
+arch_exit_to_user_mode_work below already does.
+---
+ arch/wasm/include/asm/entry-common.h | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/arch/wasm/include/asm/entry-common.h b/arch/wasm/include/asm/entry-common.h
+--- a/arch/wasm/include/asm/entry-common.h
++++ b/arch/wasm/include/asm/entry-common.h
+@@ -13,7 +13,18 @@
+  */
+ void kw_exit_to_user_schedule(void);
+ void kw_exit_to_user_move(void);
+-#define arch_exit_to_user_mode_schedule kw_exit_to_user_schedule
++
++/*
++ * The generic header declares arch_exit_to_user_mode_schedule() static;
++ * renaming it onto the extern kw_exit_to_user_schedule() above makes that
++ * a static declaration following a non-static one, which newer clang
++ * rejects. Provide the static inline hook instead (as below).
++ */
++static __always_inline void arch_exit_to_user_mode_schedule(void)
++{
++	kw_exit_to_user_schedule();
++}
++#define arch_exit_to_user_mode_schedule arch_exit_to_user_mode_schedule
+ 
+ /*
+  * An affinity change that excludes the CPU (arch_stay_move()) or a better
