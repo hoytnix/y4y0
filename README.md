@@ -1,4 +1,4 @@
-<h1 align="center"><img alt="y4y0" src="assets/logo-wordmark.svg" width="400"></h1>
+<h1 align="center"><img alt="y4y0" src="assets/logo-wordmark.png" width="400"></h1>
 
 **A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.**
 
@@ -25,7 +25,7 @@ server, and every layer is open source. [How it works](#-how-it-works)
 explains the design.
 
 <p align="center">
-  <img alt="Linux programs run on kwemu, an aarch64 CPU linked into the Linux kernel, built together into unkernel.wasm, which talks to the JavaScript SDK" src="assets/architecture.svg" width="760">
+  <img alt="Linux programs run on kwemu, an aarch64 CPU linked into the Linux kernel, built together into unkernel.wasm, which talks to the JavaScript SDK" src="assets/architecture.png" width="760">
 </p>
 
 ## ⚡ Performance

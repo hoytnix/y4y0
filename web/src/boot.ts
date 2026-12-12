@@ -86,13 +86,13 @@ const RESUMED_TOAST_MS = 5000;
 const SGR = { ok: "\x1b[32m", warn: "\x1b[33m", fail: "\x1b[31m", busy: "\x1b[36m", dim: "\x1b[2m", gray: "\x1b[90m", bold: "\x1b[1m", off: "\x1b[0m" };
 
 /**
- * Pip from the logo (assets/logo.svg) as 10x8 pixels in truecolor half
+ * Pip from the logo (assets/logo.png) as 10x8 pixels in truecolor half
  * blocks (wterm draws U+2580-259F as solid blocks): four lines, 10 cells each.
  */
 const PIP = ((art: string[]) => {
 	const rgb: Record<string, string> = {
-		O: "106;84;24", Y: "255;212;90", S: "232;168;60", H: "255;244;192",
-		E: "42;26;16", B: "255;154;138", G: "111;220;111", g: "79;176;79",
+		A: "250;216;99", B: "9;7;17", C: "253;252;253", D: "170;99;122",
+		E: "2;2;2", F: "169;160;142",
 	};
 	const lines: string[] = [];
 	for (let y = 0; y < art.length; y += 2) {
@@ -107,14 +107,14 @@ const PIP = ((art: string[]) => {
 	}
 	return Object.assign(lines, { width: art[0]!.length });
 })([
-	"...g.GG...",
-	"....g.....",
-	"..OOOOOO..",
-	".OHYYYYYO.",
-	".OYEYYEYO.",
-	".OBYYYYBO.",
-	".OYYYYSSO.",
-	"..OOOOOO..",
+	"..........",
+	"...AAAA...",
+	"...BBBB...",
+	"...CCCB...",
+	"..DCBBCD..",
+	"...EDFE...",
+	"...EFFE...",
+	"..........",
 ]);
 const STEP: Record<string, string> = { kernel: "Download the kernel", compile: "Compile the kernel", memory: "Allocate kernel memory", boot: "Boot the kernel" };
 
@@ -763,7 +763,7 @@ export function start(): void {
 	const link = (url: string, text: string) => `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
 	const notes = () => [`${SGR.dim}Source${SGR.off}  ${link(REPO, REPO.replace(/^https:\/\//, ""))}`,
 		`${SGR.dim}Apps${SGR.off}    ${cfg.coarse ? "tap the grid in the Dock" : `press ${SGR.bold}${APPLE ? "⌘ K" : `${CHORD}-O`}${SGR.off}`}`];
-	// Pip, glimmer's seed and the logo (assets/logo.svg), left of the summary
+	// Pip, glimmer's seed and the logo (assets/logo.png), left of the summary
 	// and the notes; left out where the lines would wrap.
 	const PIP_W = PIP.width + 2; // with the gap before the text
 	const visible = (s: string) => s.replace(/\x1b\]8;;[^\x1b]*\x1b\\/g, "").replace(/\x1b\[[0-9;]*m/g, "").length;

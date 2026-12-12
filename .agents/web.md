@@ -115,9 +115,9 @@ service worker (the preview's relay), `web/public/vm-ws.js` the preview's WebSoc
 `web/server/range.ts` the Range logic it shares with the dev server,
 `web/scripts/kernel.ts` what the page runs (below).
 `web/public/manifest.webmanifest` makes the page installable (standalone, black); its icons
-`icon-192.png`, `icon-512.png` (the whole logo at 6x and 16x), `icon-maskable-512.png` (inside the
-border, corners filled, opaque) and `apple-touch-icon.png` are `assets/logo.svg` rendered at 32 px
-and scaled nearest neighbour (`magick -filter point`).
+`icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `apple-touch-icon.png` are
+`assets/logo.png` (512×512, opaque) scaled to their sizes; `icon-512.png` and
+`icon-maskable-512.png` are copies of it at its own size.
 `web/vite.config.ts` holds the COOP/COEP headers (Nitro route rules, plus
 the dev server's own responses), `__KW_BUILD__`, `virtual:unkernel-kernel`
 (the kernel's URLs, the GL renderer's URL and the list of images), the dev
@@ -789,7 +789,7 @@ deploying the page needs no kernel toolchain.
   distro's init; "Started the base shell" without one), the "Booted
   in" summary, two notes (the repository as an OSC 8 link, and how to
   open the app launcher; not on a resumed session), with Pip from the
-  logo (`assets/logo.svg`) in truecolor half blocks to their left when
+  logo (`assets/logo.png`) in truecolor half blocks to their left when
   the terminal is wide enough, and the buffered
   user-space output follow; nothing is scrolled away or erased. The desktop test checks the order.
 - wterm (`@wterm/dom`, Apache-2.0; xterm.js was dropped because its touch

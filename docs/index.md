@@ -10,7 +10,7 @@ y4y0 is Linux 7.x built as a single wasm module with a real MMU. The kernel (sys
 
 Open a page and you have a Linux machine with a shell, a package manager, a persistent disk, internet access, and a screen with sound. It runs entirely on your device, with nothing to install and no server, and every layer is open source.
 
-![Linux programs run on kwemu, an aarch64 CPU linked into the Linux kernel, built together into unkernel.wasm, which talks to the JavaScript SDK](/architecture.svg)
+![Linux programs run on kwemu, an aarch64 CPU linked into the Linux kernel, built together into unkernel.wasm, which talks to the JavaScript SDK](/architecture.png)
 
 ## Try it
 

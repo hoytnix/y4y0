@@ -24,7 +24,7 @@
 // wait: a demo not ready within 30 s (its packages not installed yet, say)
 // is skipped and logged ([showcase] in the Kernel log tab), and so is a
 // step that fails.
-import LOGO_URL from "../../assets/logo.svg";
+import LOGO_URL from "../../assets/logo.png";
 import { REPO } from "./config.ts";
 import { APPS } from "./apps/index.ts";
 import { isPageApp } from "./apps/types.ts";
