@@ -35,6 +35,14 @@
 //             SDK falls back to 128 MiB and the default image still boots to the shell
 //             and runs a command. (kwtest is not in release bundles, which
 //             the built page runs.)
+//   settingsguest
+//             The page settings' travelling copy (settings-guest.ts): seed
+//             the guest settings file (~/.config/y4y0/settings.json, as a
+//             y4y0-cloud --restore leaves it) with one mem value and
+//             localStorage kw.settings with another, reload, and check the
+//             boot path adopts the guest file into localStorage and pushes
+//             the saved settings back to the guest file. Not in the default
+//             set (two boots).
 // Layout checks (nothing overflows or overlaps) run at both viewports. The
 // page is the desktop (components/App.tsx): #desktop with the windows, the
 // key bar (#keys) and the Dock (#dock) below it, the top bar (#topbar) over
@@ -404,6 +412,29 @@ const scenarios = {
 		const r = await page.evaluate(`({ state: document.getElementById('app').dataset.state, mem: KW.memActualMiB, label: document.getElementById('tb-status-label').textContent })`);
 		console.log(`  state=${r.state} (${r.label}), allocated ${r.mem} MiB`);
 		if (r.state !== "running" || r.mem !== 128) throw new Error(`unexpected: ${JSON.stringify(r)}`);
+	},
+	async settingsguest(page) {
+		await page.emulate(DESKTOP);
+		const url = `http://127.0.0.1:${port}/?distro=alpine`;
+		await page.goto(url);
+		await page.waitScreen(PROMPT, "shell prompt (first boot)");
+		// Seed the guest settings file (as a y4y0-cloud --restore would leave
+		// it) and a conflicting older localStorage, then reload: the boot
+		// path (showBase -> syncSettingsWithGuest) must adopt the guest
+		// file into localStorage and push the saved settings back to it.
+		const guestJson = JSON.stringify({ mem: "2048", distro: "alpine" });
+		const seeded = await page.evaluate(`(async () => {
+			const r = await KW.vm.exec("/bin/sh", ["-c", "mkdir -p ~/.config/y4y0 && printf '%s' ${JSON.stringify(guestJson)} > ~/.config/y4y0/settings.json"]);
+			localStorage.setItem("kw.settings", ${JSON.stringify(JSON.stringify({ mem: "1024" }))});
+			return r.exitCode;
+		})()`);
+		if (seeded !== 0) throw new Error(`seeding the guest settings file failed (exit ${seeded})`);
+		await page.goto(url);
+		await page.waitScreen(PROMPT, "shell prompt (second boot)");
+		await page.waitFor(`(() => { try { return JSON.parse(localStorage.getItem("kw.settings") ?? "{}").mem === "2048"; } catch { return false; } })()`, "guest settings adopted into localStorage", 60000);
+		console.log(`  adopted from the guest file: ${await page.evaluate("localStorage.getItem('kw.settings')")}`);
+		await page.waitFor(`(async () => { const r = await KW.vm.exec("/bin/sh", ["-c", "cat -- ~/.config/y4y0/settings.json"], { timeout: 10000 }); try { return JSON.parse(r.stdout).mem === "2048"; } catch { return false; } })()`, "settings pushed back to the guest file", 60000);
+		console.log(`  guest file after push-back: ${await page.evaluate(`(async () => (await KW.vm.exec("/bin/sh", ["-c", "cat -- ~/.config/y4y0/settings.json"])).stdout)()`)}`);
 	},
 };
 
