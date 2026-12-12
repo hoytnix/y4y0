@@ -3,7 +3,7 @@
 **A real Linux kernel, compiled to WebAssembly. It boots to a shell in less than a second.**
 
 <p align="center">
-  <a href="https://unkernel.dev/"><b>Try it</b></a> ·
+  <a href="https://y4y0.com/"><b>Try it</b></a> ·
   <a href="#-performance">Performance</a> ·
   <a href="#-a-real-kernel">Features</a> ·
   <a href="#-run-it-from-the-terminal">CLI</a> ·
@@ -138,7 +138,7 @@ overlayfs, behaves as it does on a server, because it runs the same code.
 
 ## 🌐 Try it in the browser
 
-Open **[unkernel.dev](https://unkernel.dev/)**. A desktop appears after a
+Open **[y4y0.com](https://y4y0.com/)**. A desktop appears after a
 download of about 10 MB, with a shell in its Terminal window. Your changes
 are saved in the browser. The Dock opens the apps (so do ⌘K on a Mac and
 Ctrl-Shift-O elsewhere); Settings has the options and export or reset for
@@ -1029,7 +1029,7 @@ or `skipLibCheck`.
 
 ## 🛠️ Building from source
 
-You need Linux (x86-64 or arm64), Zig 0.16, Node 24, clang 21+ with the
+You need Linux (x86-64 or arm64) or macOS (arm64), Zig 0.16, Node 24.20+, clang 21+ with the
 wasm target, and the usual build tools. `./setup.sh --check` lists what's
 missing. The first build takes about 12 minutes, most of it spent on a
 patched `wasm-ld`, and uses 5 GiB of disk.
