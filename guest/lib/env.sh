@@ -24,3 +24,7 @@ else
 	base_bundle="$build/bundle/unkernel.wasm"
 fi
 cc_guest=("$zig" cc -target aarch64-linux-musl -mcpu=generic -static -O2 -s "-ffile-prefix-map=$root/=")
+# The guest builds run the same host tools as the kernel build (GNU tar
+# flags, real binaries ahead of wrappers); kernel/build.sh already sets
+# this up, and a direct guest/build.sh run needs it too.
+use_real_host_tools

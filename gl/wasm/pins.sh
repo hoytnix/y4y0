@@ -10,6 +10,10 @@ EMSCRIPTEN_VERSION=6.0.13
 EMSCRIPTEN_BUILD=eb132757325583b787fe9414b09afea9442b72ad
 EMSCRIPTEN_URL="https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/$EMSCRIPTEN_BUILD/wasm-binaries.tar.xz"
 EMSCRIPTEN_SHA256=cda6801012ff3319a539111826ed02a9abd7eff135c2ef261c8941caf5a3763e
+# The macOS archive of the same build (x86_64 binaries: native on Intel,
+# Rosetta 2 on Apple Silicon; docs/Mac.md).
+EMSCRIPTEN_URL_MAC="https://storage.googleapis.com/webassembly/emscripten-releases-builds/mac/$EMSCRIPTEN_BUILD/wasm-binaries.tar.xz"
+EMSCRIPTEN_SHA256_MAC=3b2e7dd84910f7866e8e5f16627410a2f5255507b90963e460d6a7e8c166eefc
 # virglrenderer 1.3.0: the tag and the commit it must resolve to; the
 # series in gl/patches/virglrenderer/ goes on top (branch kw-wasm).
 VIRGLRENDERER_REPO=https://gitlab.freedesktop.org/virgl/virglrenderer.git

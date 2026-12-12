@@ -27,16 +27,17 @@ missing=()
 note() { printf '  %-13s %s\n' "$1" "$2"; }
 fail() { note "$1" "MISSING: $2"; missing+=("$1"); }
 
-# tool NAME [HINT]: NAME must be on PATH as a real executable; sets $bin.
-# Only ELF binaries are run for version checks, so a wrapper script that
-# installs packages on first use is never triggered by this script.
+# tool NAME [HINT]: NAME must be on PATH as a real executable (ELF on Linux,
+# Mach-O on macOS); sets $bin. Only compiled binaries are run for version
+# checks, so a wrapper script that installs packages on first use is never
+# triggered by this script.
 tool() {
 	bin="$(real_bin "$1")"
 	if [ -z "$bin" ]; then
 		fail "$1" "${2:-install it}"
 		return 1
 	fi
-	if [ "$(head -c 4 "$bin" | od -An -tx1 | tr -d ' \n')" != 7f454c46 ]; then
+	if ! is_real_bin "$bin"; then
 		fail "$1" "only a wrapper script was found ($bin); install the real tool"
 		return 1
 	fi
@@ -78,9 +79,36 @@ check() {
 	for t in clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-ranlib llvm-readelf llvm-strip; do
 		tool "$t" "part of LLVM (clang, lld, llvm packages)" && note "$t" ok
 	done
-	for t in cmake ninja gcc make flex bison bc m4 python3 git curl tar gzip bzip2 xz zstd sha256sum; do
+	for t in cmake ninja gcc flex bison bc m4 python3 git curl gzip bzip2 xz zstd sha256sum; do
 		tool "$t" && note "$t" ok
 	done
+	# tar: GNU tar (the guest builds use --wildcards/--sort/--numeric-owner;
+	# macOS ships BSD tar. Homebrew's gtar is used instead when present, as
+	# in kernel/tools/env.sh use_real_host_tools).
+	bin="$(real_bin gtar)"
+	if [ -z "$bin" ] || ! is_real_bin "$bin"; then
+		bin="$(real_bin tar)"
+	fi
+	if [ -z "$bin" ] || ! is_real_bin "$bin"; then
+		fail tar "GNU tar (macOS: brew install gnu-tar, its gtar is used)"
+	elif ! "$bin" --version 2>/dev/null | grep -q "GNU tar"; then
+		fail tar "need GNU tar at $bin (macOS: brew install gnu-tar)"
+	else
+		note tar "$("$bin" --version | head -1)"
+	fi
+	# make: GNU Make >= 4.0 (macOS ships 3.81; Homebrew's gmake is used
+	# instead when present, as in kernel/tools/env.sh use_real_host_tools).
+	bin="$(real_bin gmake)"
+	if [ -z "$bin" ] || ! is_real_bin "$bin"; then
+		bin="$(real_bin make)"
+	fi
+	if [ -z "$bin" ] || ! is_real_bin "$bin"; then
+		fail make "GNU Make >= 4.0 (macOS: brew install make, its gmake is used)"
+	elif [ "$("$bin" --version 2>/dev/null | sed -n 's/.*GNU Make \([0-9]*\)\..*/\1/p' | head -1)" -lt 4 ] 2>/dev/null; then
+		fail make "need GNU Make >= 4.0 at $bin (macOS: brew install make)"
+	else
+		note make "$("$bin" --version | head -1 | sed 's/ (.*//')"
+	fi
 	for t in mke2fs debugfs e2fsck; do
 		tool "$t" "e2fsprogs >= 1.43" && note "$t" ok
 	done
@@ -119,7 +147,9 @@ check() {
 	fi
 	# Optional: the browser tests (web/test/*.mjs) need Chromium.
 	if [ -n "${CHROME:-}" ] || [ -n "$(real_bin chromium)" ] ||
-		ls "$HOME"/.cache/ms-playwright/chromium*/chrome*-linux64/chrome* >/dev/null 2>&1; then
+		ls "$HOME"/.cache/ms-playwright/chromium*/chrome*-linux64/chrome* \
+		   "$HOME"/.cache/ms-playwright/chromium*/chrome-mac*/Chromium.app/Contents/MacOS/* \
+		   "$HOME"/.cache/ms-playwright/chromium*/chrome-mac-arm64/*.app/Contents/MacOS/* >/dev/null 2>&1; then
 		note chromium "found (browser tests can run)"
 	else
 		note chromium "not found (optional, for browser tests: npx playwright install chromium-headless-shell, or set CHROME=)"

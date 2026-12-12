@@ -97,7 +97,10 @@ distro_unpack debian DEBIAN   # $stage, $DEBIAN_TARBALL
 # installed below) and debconf: it asks nothing (DEBIAN_FRONTEND=
 # noninteractive for every program, also those kwtty starts without a
 # shell), set in its database, not /etc/debconf.conf (a conffile).
-sed -i '/^Name: debconf\/frontend$/,/^$/ s/^Value: .*/Value: Noninteractive/' "$stage/var/cache/debconf/config.dat"
+# -i.bak, not -i: BSD sed (macOS) takes the next argument as the backup
+# extension when it is not attached, and would parse the script as a file.
+sed -i.bak '/^Name: debconf\/frontend$/,/^$/ s/^Value: .*/Value: Noninteractive/' "$stage/var/cache/debconf/config.dat"
+rm -f "$stage/var/cache/debconf/config.dat.bak"
 grep -q '^Value: Noninteractive$' "$stage/var/cache/debconf/config.dat" ||
 	{ echo "debian: could not set debconf/frontend" >&2; exit 1; }
 

@@ -68,8 +68,12 @@ use_emscripten() {
 build_toolchain() {
 	need curl tar xz node python3
 	if [ ! -x "$emroot/install/emscripten/emcc" ]; then
-		local tarball="$vendor/downloads/emscripten-$EMSCRIPTEN_VERSION-linux.tar.xz"
-		fetch_verified "$EMSCRIPTEN_URL" "$tarball" "$EMSCRIPTEN_SHA256"
+		local url="$EMSCRIPTEN_URL" sum="$EMSCRIPTEN_SHA256" osname=linux
+		if [ "$(uname -s)" = Darwin ]; then
+			url="$EMSCRIPTEN_URL_MAC"; sum="$EMSCRIPTEN_SHA256_MAC"; osname=macos
+		fi
+		local tarball="$vendor/downloads/emscripten-$EMSCRIPTEN_VERSION-$osname.tar.xz"
+		fetch_verified "$url" "$tarball" "$sum"
 		rm -rf "$emroot.tmp"
 		mkdir -p "$emroot.tmp"
 		tar -xJf "$tarball" -C "$emroot.tmp"

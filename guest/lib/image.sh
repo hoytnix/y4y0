@@ -88,12 +88,22 @@ KW_WARM_FILES="${KW_WARM_FILES:-}"
 
 distro_out="$(realpath -m "${KW_DISTRO_OUT:-$build/distro}")"
 
+# file_size FILE: size in bytes (GNU stat -c, BSD stat -f on macOS).
+file_size() {
+	stat -c %s "$1" 2>/dev/null || stat -f %z "$1"
+}
+
 # distro_report FILE: raw size and what it takes to download compressed.
 distro_report() {
-	local f=$1 gz zs
+	local f=$1 gz zs alloc
 	gz=$(gzip -9n < "$f" | wc -c)
 	zs=$(zstd -19 -T0 -q -c "$f" | wc -c)
-	awk -v n="${f##*/}" -v r="$(stat -c %s "$f")" -v g="$gz" -v z="$zs" -v a="$(du -B1 "$f" | cut -f1)" \
+	if [ "$(uname -s)" = Darwin ]; then
+		alloc=$(( $(du -sk "$f" | cut -f1) * 1024 ))
+	else
+		alloc=$(du -B1 "$f" | cut -f1)
+	fi
+	awk -v n="${f##*/}" -v r="$(file_size "$f")" -v g="$gz" -v z="$zs" -v a="$alloc" \
 		'BEGIN { printf "  %-14s raw %7.1f MiB (allocated %6.1f), gzip -9 %6.1f MiB, zstd -19 %6.1f MiB\n",
 			n, r / 1048576, a / 1048576, g / 1048576, z / 1048576 }'
 }
@@ -297,7 +307,7 @@ set_end() {
 # 128-byte header).
 distro_hint() {
 	local img=$1 distro=$2 id=$3 bin=$4 list=${5:-} mz=${6:-0} wlist=${7:-} size prefetch=0 background=0 trace cut=0 report
-	size=$(stat -c %s "$img")
+	size=$(file_size "$img")
 	if [ "$size" -le "$KW_PREFETCH_WHOLE_MAX" ]; then
 		prefetch=$size
 	elif [ -s "$list" ]; then

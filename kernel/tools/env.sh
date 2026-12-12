@@ -13,19 +13,44 @@
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 vendor="$root/vendor"
+
+# realpath -m (resolve a path that need not exist) is GNU-only; BSD realpath
+# (macOS) has no -m. Fall back to a lexical absolutisation with python3,
+# which the builds require anyway. Only the output directories are resolved
+# this way, so symlink resolution does not matter.
+if ! realpath -m . >/dev/null 2>&1; then
+	realpath() {
+		python3 -c 'import os, sys; print(os.path.abspath(sys.argv[1]))' "$2"
+	}
+fi
+# nproc is not part of stock macOS (coreutils provides it); fall back to
+# sysctl so JOBS defaults still work without the gnubin PATH.
+if ! command -v nproc >/dev/null 2>&1; then
+	nproc() {
+		sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1
+	}
+fi
 build="$(realpath -m "${KW_BUILD:-$vendor/build}")"
 zig="${ZIG:-$(command -v zig || true)}"
 
-# real_bin NAME: the first NAME on PATH that is an ELF executable, else the
-# first NAME on PATH at all (empty if none). Some hosts put wrapper scripts
-# (for example auto-installing shims) ahead of the real tools; a wrapper that
-# does not pass stdin through breaks steps that pipe into a tool
-# (flex -> m4, `echo $HZ | bc` in the kernel build, `cc -x c -` probes).
+# is_real_bin FILE: FILE is a compiled executable (ELF or Mach-O magic), not
+# a wrapper script. Mach-O: thin 64-bit (cffaedfe) and fat (cafebabe).
+is_real_bin() {
+	case "$(head -c 4 "$1" 2>/dev/null | od -An -tx1 | tr -d ' \n')" in
+	7f454c46 | cffaedfe | cafebabe | feedfacf | cafebabf) return 0 ;;
+	*) return 1 ;;
+	esac
+}
+
+# real_bin NAME: the first NAME on PATH that is a compiled executable, else
+# the first NAME on PATH at all (empty if none). Some hosts put wrapper
+# scripts (for example auto-installing shims) ahead of the real tools; a
+# wrapper that does not pass stdin through breaks steps that pipe into a
+# tool (flex -> m4, `echo $HZ | bc` in the kernel build, `cc -x c -` probes).
 real_bin() {
-	local p magic
+	local p
 	while IFS= read -r p; do
-		magic="$(head -c 4 "$p" 2>/dev/null | od -An -tx1 | tr -d ' \n')"
-		if [ "$magic" = 7f454c46 ]; then
+		if is_real_bin "$p"; then
 			echo "$p"
 			return
 		fi
@@ -35,13 +60,37 @@ real_bin() {
 
 # use_real_host_tools: put symlinks to the real binaries of the host tools the
 # builds run (see real_bin) first on PATH, in vendor/toolchain/host-bin. On a
-# host without wrappers this changes nothing.
+# host without wrappers this changes nothing. On macOS (Darwin) gcc/cc/c++/g++
+# are instead small wrappers that add kernel/tools/host-shim to the include
+# path: the kernel's host tools (scripts/mod, recordmcount) include <elf.h>
+# and <byteswap.h>, which macOS does not ship.
 use_real_host_tools() {
-	local dir="$vendor/toolchain/host-bin" t p
+	local dir="$vendor/toolchain/host-bin" t p shim="$root/kernel/tools/host-shim"
 	mkdir -p "$dir"
-	for t in m4 bc flex bison gcc g++ cc c++ clang clang++ ld.lld cmake ninja make perl python3; do
+	for t in m4 bc flex bison gcc g++ cc c++ clang clang++ ld.lld cmake ninja make tar perl python3; do
 		p="$(real_bin "$t")"
-		if [ -n "$p" ] && [ "$p" != "$dir/$t" ]; then
+		# macOS ships GNU Make 3.81, which the kernel build rejects (>= 4.0),
+		# and BSD tar, which lacks the GNU flags the guest builds use
+		# (--wildcards, --sort=name, --numeric-owner). Prefer Homebrew's
+		# gmake/gtar for those slots when there are ones.
+		if [ "$t" = make ] || [ "$t" = tar ]; then
+			g="$(real_bin "g$t")"
+			if [ -n "$g" ] && is_real_bin "$g"; then
+				p="$g"
+			fi
+		fi
+		[ -n "$p" ] || continue
+		case "$t" in
+		gcc | g++ | cc | c++)
+			if [ "$(uname -s)" = Darwin ] && [ "$p" != "$dir/$t" ]; then
+				rm -f "$dir/$t"
+				printf '#!/bin/sh\nexec "%s" -I"%s" "$@"\n' "$p" "$shim" > "$dir/$t"
+				chmod +x "$dir/$t"
+				continue
+			fi
+			;;
+		esac
+		if [ "$p" != "$dir/$t" ]; then
 			ln -sfn "$p" "$dir/$t"
 		fi
 	done

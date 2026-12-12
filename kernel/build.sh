@@ -122,6 +122,8 @@ LLVM_COMMIT=ca7933e47d3a3451d81e72ac174dcb5aa28b59d1
 BINARYEN_VERSION=133
 BINARYEN_SHA256_x86_64=2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489
 BINARYEN_SHA256_aarch64=89c07ea56faf38d0fbecf36ca8ec0721756716185f265b568e133d427f299bf8
+BINARYEN_SHA256_arm64=ad66da82ac13f163e424b1643f16c6dfcccc98b5966296b43e52d3cab04f84a8
+BINARYEN_SHA256_x86_64_macos=13a9b90be775c6389ce3d1f879cb8627bea56708ba8c122983941d53a8199b95
 
 ksrc="${KSRC:-$vendor/src/linux-wasm-kernel}"
 kout="${KOUT:-$build/kernel}"
@@ -387,14 +389,21 @@ build_kernel() {
 
 # Binaryen release binaries (wasm-opt) into vendor/toolchain/binaryen.
 fetch_binaryen() {
-	local v="version_$BINARYEN_VERSION" arch
+	local v="version_$BINARYEN_VERSION" arch sum_var os
+	os=$(uname -s)
 	case "$(uname -m)" in
-	x86_64) arch=x86_64-linux ;;
-	aarch64 | arm64) arch=aarch64-linux ;;
+	x86_64) case "$os" in
+		Darwin) arch=x86_64-macos; sum_var=BINARYEN_SHA256_x86_64_macos ;;
+		*) arch=x86_64-linux; sum_var=BINARYEN_SHA256_x86_64 ;;
+		esac ;;
+	aarch64) arch=aarch64-linux; sum_var=BINARYEN_SHA256_aarch64 ;;
+	arm64) case "$os" in
+		Darwin) arch=arm64-macos; sum_var=BINARYEN_SHA256_arm64 ;;
+		*) arch=aarch64-linux; sum_var=BINARYEN_SHA256_aarch64 ;;
+		esac ;;
 	*) echo "no Binaryen release binary for $(uname -m); install binaryen >= $BINARYEN_VERSION and set WASM_OPT" >&2; return 1 ;;
 	esac
 	local tgz="binaryen-$v-$arch.tar.gz" url="https://github.com/WebAssembly/binaryen/releases/download/$v"
-	local sum_var="BINARYEN_SHA256_${arch%%-*}"
 	fetch_verified "$url/$tgz" "$vendor/downloads/$tgz" "${!sum_var}"
 	mkdir -p "$vendor/toolchain"
 	tar xzf "$vendor/downloads/$tgz" -C "$vendor/toolchain"
